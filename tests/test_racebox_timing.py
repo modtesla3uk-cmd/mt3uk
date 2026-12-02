@@ -384,3 +384,29 @@ def test_the_landscape_timer_fits_the_screen_and_cannot_be_panned(page):
     unit = page.locator("#rbt-tm-unitbtn").bounding_box()
     dial = page.locator("#rbt-tm-dial").bounding_box()
     assert unit["x"] + unit["width"] < dial["x"] + dial["width"] * 0.25, (unit, dial)
+
+
+def test_choosing_a_track_shows_that_track_on_the_map_even_when_the_car_is_elsewhere(page):
+    page.goto("/racebox.html")
+    page.evaluate("(b) => window.__rbEmit('status', { state: 'connected', detail: 'RaceBox Mini S 2242505877' })", None)
+    # The car is about 85 km from Donington Park, at its home in the Midlands.
+    _emit(page, live(speed_ms=0.0))
+    page.wait_for_function("() => window.MT3UKRaceBoxMap && window.MT3UKRaceBoxMap.view()", timeout=20000)
+    near_car = page.evaluate("() => window.MT3UKRaceBoxMap.view()")
+    assert abs(near_car["lat"] - 52.124) < 0.05, near_car
+    page.locator('#rbt-modes [data-mode="track"]').click()
+    page.locator("#rbt-picker-q").fill("Donington")
+    page.locator("#rbt-picker-results button", has_text="Donington Park").first.click()
+    # The map moves to the track, with the track's outline or lines fitted in.
+    page.wait_for_function("() => { const v = window.MT3UKRaceBoxMap.view(); return v && Math.abs(v.lat - 52.83) < 0.1 && Math.abs(v.lng + 1.378) < 0.1; }", timeout=15000)
+    # More readings from the car, which is still far away, do not pull the map back to it.
+    for _ in range(5):
+        _emit(page, live(speed_ms=3.0))
+    page.wait_for_timeout(800)
+    view = page.evaluate("() => window.MT3UKRaceBoxMap.view()")
+    assert abs(view["lat"] - 52.83) < 0.1, view
+    # Recentre finds the car again.
+    page.locator("#rbt-recentre").click()
+    page.wait_for_timeout(800)
+    view = page.evaluate("() => window.MT3UKRaceBoxMap.view()")
+    assert abs(view["lat"] - 52.124) < 0.1, view

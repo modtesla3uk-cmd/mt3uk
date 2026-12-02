@@ -128,6 +128,9 @@
   var rec = { id: null, started: 0, seq: 0, buf: [], count: 0 };
   // What is being recorded: no track (road), a drag run or a circuit, and the track chosen for it.
   var modeNow = 'road', venueChoice = null, TRACKS = null, lastFix = null, pickShow = 'all';
+  // The track shown on the map after one is chosen. While the car is far from it the map stays on the track, and it follows
+  // the car again once the car is near or Recentre is pressed.
+  var trackView = null, NEAR_TRACK_KM = 3;
   function openDb() {
     // The staging module (js/racebox-stage.js) opens the same database, with every store, so both pages agree.
     if (window.MT3UKStage) return window.MT3UKStage.openDb();
@@ -222,6 +225,8 @@
   }
   // For the timer: a 0 to 60 run records its own drive, against the strip chosen. A drive already recording (Record a
   // drive in Controls) is left alone, so the timer only stops a drive it started.
+  // The map's centre and zoom, for the tests.
+  window.MT3UKRaceBoxMap = { view: function () { if (!map) return null; var c = map.getCenter(); return { lat: c.lat, lng: c.lng, zoom: map.getZoom() }; } };
   window.MT3UKRaceBoxRecord = {
     start: function () { if (rec.id) return false; startRecording(); return true; },
     stop: function () { if (rec.id) stopRecording(); },
@@ -668,6 +673,7 @@
     var my = ++layoutToken;
     clearLayout();
     layoutInfo = { source: 'none', venue: v ? v.name : '' };
+    trackView = v || null;
     if (!v) return;
     fetchOutline(v).then(function (pts) {
       if (my !== layoutToken) return;
@@ -676,10 +682,13 @@
       layoutInfo = { source: pts ? 'outline' : (lines.length ? 'line' : 'none'), venue: v.name };
       loadLeaflet(function () {
         if (my !== layoutToken || !window.L || !map) return;
-        layoutLayer = L.layerGroup().addTo(map);
+        layoutLayer = L.featureGroup().addTo(map);
         if (pts) L.polyline(pts, { color: '#16233d', weight: 3, opacity: 0.75, dashArray: '6 6' }).addTo(layoutLayer);
         lines.forEach(function (l) { L.polyline(l, { color: '#e8542a', weight: 5 }).bindTooltip(v.name + ' start / finish').addTo(layoutLayer); });
-        if (!lastFix && !(pts && pts.length)) map.setView([v.lat, v.lng], 15);
+        // Show the track: its outline and lines fitted to the map, or its place at a close zoom.
+        var bounds = layoutLayer.getBounds && layoutLayer.getBounds();
+        if (bounds && bounds.isValid()) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 17, animate: false });
+        else map.setView([v.lat, v.lng], 15, { animate: false });
       });
     });
   }
@@ -945,7 +954,12 @@
   var rotWrap = null, headingUp = true, lastHeading = null, curDeg = 0, rotRaf = null;
   // The map follows the car smoothly: each frame it moves a fifth of the way to the car, so it does not jump every half second.
   var followRaf = null, followAt = null;
-  function follow(here) { followAt = here; if (!followRaf) followRaf = requestAnimationFrame(stepFollow); }
+  function farFromTrack(here) { return !!trackView && distKm({ lat: here[0], lng: here[1] }, trackView) > NEAR_TRACK_KM; }
+  function follow(here) {
+    if (farFromTrack(here)) { followAt = null; return; }  // the map stays on the chosen track while the car is somewhere else
+    followAt = here;
+    if (!followRaf) followRaf = requestAnimationFrame(stepFollow);
+  }
   function stepFollow() {
     followRaf = null;
     if (!map || !followAt) return;
@@ -1134,7 +1148,7 @@
     $('rbt-unit').addEventListener('click', toggleUnit);
     $('rbt-clear').addEventListener('click', clearTrail);
     var rcb = $('rbt-recentre');
-    if (rcb) rcb.addEventListener('click', function () { if (map && pts.length) map.setView(pts[pts.length - 1], map.getZoom(), { animate: true }); });
+    if (rcb) rcb.addEventListener('click', function () { trackView = null; if (map && pts.length) map.setView(pts[pts.length - 1], Math.max(map.getZoom(), 15), { animate: true }); });
     $('rbt-full').addEventListener('click', function () { setFull(!document.documentElement.classList.contains('rbt-full-on')); });
     $('rbt-menu').addEventListener('click', function () { var f = $('rbt-flyout'); setMenu(!(f && f.classList.contains('is-open'))); });
     $('rbt-zero').addEventListener('click', zeroG);

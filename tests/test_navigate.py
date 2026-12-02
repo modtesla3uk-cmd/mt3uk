@@ -1772,3 +1772,14 @@ def test_the_route_is_worked_out_by_itself_once_the_first_address_is_chosen(page
     page.locator(".nav-add-stop").last.click()
     page.wait_for_timeout(500)
     assert len(asked) == before, (before, asked)
+
+
+def test_the_dark_navigate_map_uses_the_same_lighter_coloured_filter_as_racebox(page):
+    _approve(page, True)
+    page.add_init_script(GEO_OK)
+    page.add_init_script("localStorage.setItem('mt3ukColourMode', 'dark');")
+    page.goto("/navigate.html")
+    expect(page.locator("#nav-body")).to_be_visible(timeout=10000)
+    page.wait_for_function("() => document.querySelector('.nav-map .leaflet-tile-pane')", timeout=15000)
+    filt = page.evaluate("() => getComputedStyle(document.querySelector('.nav-map .leaflet-tile-pane')).filter")
+    assert "hue-rotate" in filt and "invert" in filt and "grayscale" not in filt, filt

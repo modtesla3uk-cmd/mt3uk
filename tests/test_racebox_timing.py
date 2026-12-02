@@ -417,3 +417,32 @@ def test_choosing_a_track_shows_that_track_on_the_map_even_when_the_car_is_elsew
     assert abs(view["lat"] - 52.124) < 0.1, view
     expect(page.locator("#rbt-track-banner")).to_be_hidden()
     expect(page.locator("#rbt-recentre .recentre-label")).to_be_hidden()
+
+
+FULL_SCREEN_OVERLAPS = """() => {
+  const sel = {fs: '#rbt-full', compass: '#rbt-compass', zoom: '.leaflet-control-zoom', speed: '#rbt-speed-float', rec: '#rbt-rec-float', clear: '#rbt-clear', find: '#rbt-recentre', banner: '#rbt-track-banner'};
+  const r = {};
+  for (const k in sel) { const e = document.querySelector(sel[k]); if (!e) continue; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue; const b = e.getBoundingClientRect(); if (b.width < 2) continue; r[k] = [b.left, b.top, b.right, b.bottom]; }
+  const out = [], ks = Object.keys(r);
+  for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = r[ks[i]], b = r[ks[j]]; if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) out.push(ks[i] + ' x ' + ks[j]); }
+  return { out, seen: ks };
+}"""
+
+
+@pytest.mark.parametrize("size", [(915, 412), (860, 360), (412, 915)])
+def test_no_full_screen_map_button_covers_another_with_a_track_shown(page, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.goto("/racebox.html")
+    page.evaluate("(b) => window.__rbEmit('status', { state: 'connected', detail: 'RaceBox Mini S 2242505877' })", None)
+    _emit(page, live(speed_ms=0.0))
+    page.wait_for_function("() => window.MT3UKRaceBoxMap && window.MT3UKRaceBoxMap.view()", timeout=20000)
+    page.locator('#rbt-modes [data-mode="track"]').click()
+    page.locator("#rbt-picker-q").fill("Silverstone")
+    page.locator("#rbt-picker-results button", has_text="Silverstone").first.click()
+    _emit(page, live(speed_ms=1.0))
+    page.wait_for_timeout(1500)
+    page.locator("#rbt-full").click()
+    page.wait_for_timeout(1500)
+    res = page.evaluate(FULL_SCREEN_OVERLAPS)
+    assert "find" in res["seen"] and "banner" in res["seen"], res
+    assert res["out"] == [], res

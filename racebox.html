@@ -1118,6 +1118,18 @@ html[data-mode="dark"] .laps-peek { background: #000000; color: #ffffff; }
     .rbt-tm-full .rbt-tm-dial { position: relative; top: 0; width: min(calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 50vw); width: min(calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 50vw); }
   }
   html.rbt-tm-full-on, html.rbt-tm-full-on body { overflow: hidden; overscroll-behavior: none; }
+  /* Full screen map: where each button sits, so none covers another. Portrait: Controls and Exit along the top, the compass left of
+     the speed card, Find my car above Clear the trail on the right and the track note above Record on the left. Landscape: the
+     zoom buttons under the compass, and Find my car with the track note along the bottom of the map, clear of Record and Clear the trail. */
+  .rbt-full-on .rbt-map-frame > .recentre { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(var(--band-h, 240px) + 60px); }
+  @media (orientation: portrait) {
+    .rbt-full-on .rbt-map-frame > .rbt-compass-map { right: 192px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    html.rbt-full-on .rbt-map .leaflet-top.leaflet-left { top: calc(116px + env(safe-area-inset-top, 0px)); }
+    .rbt-full-on .rbt-map-frame > .recentre { right: auto; left: 444px; bottom: 12px; }
+    .rbt-full-on .rbt-track-banner { left: 444px; bottom: 66px; }
+  }
   /* Full screen map: the buttons and readings start below the phone's status bar (clock and icons), not under it. */
   .rbt-full-on .rbt-menu-btn { top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px)); }
   .rbt-full-on .rbt-fs-btn { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }

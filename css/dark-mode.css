@@ -174,3 +174,7 @@ html[data-mode="dark"] .rbt-tm-unitbtn span.is-on { background: #f5c542; color: 
 html[data-mode="dark"] .rbt-track-banner { background: rgba(30,33,36,.95); color: #eef2f7; }
 html[data-mode="dark"] .rbt-map-frame > .recentre:not(.is-find) { background: #1e2124; color: #eef2f7; border-color: rgba(255,255,255,.28); }
 html[data-mode="dark"] .rbt-map-frame > .recentre.is-find { background: #f5c542; border-color: #f5c542; color: #111111; }
+/* The Record button on the full screen map: red to record, then a dark Stop with a white square. */
+html[data-mode="dark"] .rbt-rec-float:not(:disabled):not(.is-recording) { background: #d32f2f !important; color: #ffffff !important; border-color: #d32f2f !important; }
+html[data-mode="dark"] .rbt-rec-float.is-recording { background: #1e2124 !important; color: #ffffff !important; box-shadow: 0 0 0 2px #ff6b5e, 0 2px 10px rgba(0,0,0,.4); }
+html[data-mode="dark"] .rbt-rec-float:disabled { background: #4a4f57 !important; color: #c9d3e2 !important; }

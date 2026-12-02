@@ -130,7 +130,7 @@
   var modeNow = 'road', venueChoice = null, TRACKS = null, lastFix = null, pickShow = 'all';
   // The track shown on the map after one is chosen. While the car is far from it the map stays on the track, and it follows
   // the car again once the car is near or Recentre is pressed.
-  var trackView = null, NEAR_TRACK_KM = 3;
+  var trackView = null, trackPinned = false, NEAR_TRACK_KM = 3;
   function openDb() {
     // The staging module (js/racebox-stage.js) opens the same database, with every store, so both pages agree.
     if (window.MT3UKStage) return window.MT3UKStage.openDb();
@@ -674,6 +674,7 @@
     clearLayout();
     layoutInfo = { source: 'none', venue: v ? v.name : '' };
     trackView = v || null;
+    trackPinned = false;
     paintFindCar();
     if (!v) return;
     fetchOutline(v).then(function (pts) {
@@ -964,8 +965,23 @@
     var away = !!trackView && (!here || farFromTrack(here));
     if (b) { b.hidden = !away; b.textContent = away ? 'Showing ' + trackView.name : ''; }
     if (r) r.classList.toggle('is-find', !!(away && here));
+    // With a track chosen but the map on the car, Show track goes back to the track.
+    var st = $('rbt-showtrack'), canShow = !!venueChoice && !trackView;
+    if (st) { st.hidden = !canShow; st.textContent = canShow ? 'Show ' + venueChoice.name : ''; }
   }
-  function farFromTrack(here) { return !!trackView && distKm({ lat: here[0], lng: here[1] }, trackView) > NEAR_TRACK_KM; }
+  // Back to the chosen track: the map fits it and stays on it until Find my car is pressed.
+  function showTrack() {
+    if (!venueChoice) return;
+    trackView = venueChoice;
+    trackPinned = true;
+    if (map) {
+      var bounds = layoutLayer && layoutLayer.getBounds && layoutLayer.getBounds();
+      if (bounds && bounds.isValid()) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 17, animate: true });
+      else map.setView([venueChoice.lat, venueChoice.lng], 15, { animate: true });
+    }
+    paintFindCar();
+  }
+  function farFromTrack(here) { return !!trackView && (trackPinned || distKm({ lat: here[0], lng: here[1] }, trackView) > NEAR_TRACK_KM); }
   function follow(here) {
     if (farFromTrack(here)) { followAt = null; return; }  // the map stays on the chosen track while the car is somewhere else
     followAt = here;
@@ -1159,7 +1175,9 @@
     $('rbt-unit').addEventListener('click', toggleUnit);
     $('rbt-clear').addEventListener('click', clearTrail);
     var rcb = $('rbt-recentre');
-    if (rcb) rcb.addEventListener('click', function () { trackView = null; paintFindCar(); if (map && pts.length) map.setView(pts[pts.length - 1], Math.max(map.getZoom(), 15), { animate: true }); });
+    var stb = $('rbt-showtrack');
+    if (stb) stb.addEventListener('click', showTrack);
+    if (rcb) rcb.addEventListener('click', function () { trackView = null; trackPinned = false; paintFindCar(); if (map && pts.length) map.setView(pts[pts.length - 1], Math.max(map.getZoom(), 15), { animate: true }); });
     $('rbt-full').addEventListener('click', function () { setFull(!document.documentElement.classList.contains('rbt-full-on')); });
     $('rbt-menu').addEventListener('click', function () { var f = $('rbt-flyout'); setMenu(!(f && f.classList.contains('is-open'))); });
     $('rbt-zero').addEventListener('click', zeroG);

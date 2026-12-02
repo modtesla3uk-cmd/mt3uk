@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="stylesheet" href="css/site-theme.css?v=3"><link rel="stylesheet" href="css/dark-mode.css?v=30"><script src="js/colour-mode.js?v=4"></script><script src="js/site-theme.js?v=2"></script>
+<head><link rel="stylesheet" href="css/site-theme.css?v=3"><link rel="stylesheet" href="css/dark-mode.css?v=31"><script src="js/colour-mode.js?v=4"></script><script src="js/site-theme.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -698,7 +698,7 @@ html[data-mode="dark"] .laps-peek { background: #000000; color: #ffffff; }
     </div>
     <div id="rbt-start-home" hidden></div>
     <div class="rbt-map-wrap"><button type="button" class="btn btn-secondary rbt-menu-btn" id="rbt-menu" aria-expanded="false" aria-controls="rbt-flyout">Controls</button><p id="rbt-prompt" class="rbt-prompt" role="status" hidden></p><button type="button" class="rbt-rec-float" id="rbt-rec-float" aria-pressed="false" disabled>Record</button><div class="rbt-speed-float" id="rbt-speed-float" aria-hidden="true"><span id="rbt-speed-big">&ndash;</span> <span id="rbt-speed-big-unit">km/h</span></div>
-<div class="rbt-map-frame"><div id="rbt-map" class="rbt-map" hidden></div><button type="button" class="rbt-compass rbt-compass-map" id="rbt-compass" aria-pressed="true" aria-label="Map: heading up. Tap for north up."><svg viewBox="-6 -6 36 36" aria-hidden="true"><g id="rbt-ring"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="12" y="-1.2" text-anchor="middle" font-size="6.5" font-weight="700" fill="currentColor">N</text></g><path id="rbt-arrow" d="M12 3.5 L16.5 16 L12 13.5 L7.5 16 Z" fill="currentColor"/></svg></button><button type="button" class="btn btn-secondary rbt-fs-btn" id="rbt-full" aria-pressed="false" hidden>Go full screen</button><div class="rbt-track-banner" id="rbt-track-banner" role="status" hidden></div><button type="button" class="recentre" id="rbt-recentre" aria-label="Centre the map on my position" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="recentre-label">Find my car</span></button></div><button type="button" class="btn btn-secondary rbt-clear" id="rbt-clear" hidden>Clear the trail</button></div>
+<div class="rbt-map-frame"><div id="rbt-map" class="rbt-map" hidden></div><button type="button" class="rbt-compass rbt-compass-map" id="rbt-compass" aria-pressed="true" aria-label="Map: heading up. Tap for north up."><svg viewBox="-6 -6 36 36" aria-hidden="true"><g id="rbt-ring"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="12" y="-1.2" text-anchor="middle" font-size="6.5" font-weight="700" fill="currentColor">N</text></g><path id="rbt-arrow" d="M12 3.5 L16.5 16 L12 13.5 L7.5 16 Z" fill="currentColor"/></svg></button><button type="button" class="btn btn-secondary rbt-fs-btn" id="rbt-full" aria-pressed="false" hidden>Go full screen</button><div class="rbt-track-banner" id="rbt-track-banner" role="status" hidden></div><button type="button" class="rbt-track-banner rbt-track-btn" id="rbt-showtrack" hidden></button><button type="button" class="recentre" id="rbt-recentre" aria-label="Centre the map on my position" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="recentre-label">Find my car</span></button></div><button type="button" class="btn btn-secondary rbt-clear" id="rbt-clear" hidden>Clear the trail</button></div>
     <div class="rbt-drives" id="rbt-drives">
       <button type="button" class="rbt-details-toggle rbt-drives-toggle" id="rbt-drives-toggle" aria-expanded="false" aria-controls="rbt-drives-body"><span>Saved drives <span class="rbt-drives-count" id="rbt-drives-count"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <p class="rbt-stage-msg" id="rbt-stage-msg" role="status" hidden></p>
@@ -805,6 +805,8 @@ html[data-mode="dark"] .laps-peek { background: #000000; color: #ffffff; }
   .recentre.is-find .recentre-label { display: inline; }
   .rbt-track-banner { position: absolute; left: 10px; bottom: 30px; z-index: 1001; max-width: calc(100% - 176px); box-sizing: border-box; padding: 6px 14px; min-height: 46px; display: flex; align-items: center; border-radius: 999px; background: rgba(255,255,255,.94); color: var(--ink, #16233d); font: 600 0.85rem/1.2 var(--font-body, sans-serif); box-shadow: 0 2px 8px rgba(0,0,0,.2); overflow: hidden; }
   .rbt-track-banner[hidden] { display: none; }
+  .rbt-track-btn { cursor: pointer; border: 1px solid var(--hairline-strong, #c9ced8); }
+  .rbt-track-btn[hidden] { display: none; }
   .rbt-full-on .rbt-track-banner { position: fixed; left: 12px; bottom: calc(var(--band-h, 240px) + 76px); z-index: 920; }
   .rbt-fs-btn { position: absolute; top: 10px; right: 10px; z-index: 1001; min-height: 44px; background: #fff; }
   .rbt-fs-btn[hidden], .rbt-clear[hidden] { display: none !important; }
@@ -1032,9 +1034,13 @@ html[data-mode="dark"] .laps-peek { background: #000000; color: #ffffff; }
   .rbt-view-stops { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
   .rbt-rec-float { display: none; }
   .rbt-full-on .rbt-rec-float { display: inline-flex; align-items: center; justify-content: center; position: absolute; left: 12px; bottom: calc(var(--band-h, 240px) + 12px); z-index: 1001; min-height: 56px; min-width: 132px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--c-navy, #145a4d); color: #fff; font: 700 1.05rem/1 var(--font-body, sans-serif); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  /* Record is red, with a white dot; once recording it becomes Stop, dark with a white square, so the change is easy to see. */
+  .rbt-full-on .rbt-rec-float { background: #d32f2f; color: #fff; min-width: 200px; padding: 0 28px; }
+  .rbt-full-on .rbt-rec-float::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #fff; margin-right: 12px; }
   .rbt-full-on .rbt-rec-float:disabled { background: #8a94a6; }
-  .rbt-full-on .rbt-rec-float.is-recording { background: #b3261e; }
-  .rbt-full-on .rbt-rec-float.is-recording::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #fff; margin-right: 10px; }
+  .rbt-full-on .rbt-rec-float:disabled::before { opacity: .6; }
+  .rbt-full-on .rbt-rec-float.is-recording { background: #16233d; box-shadow: 0 0 0 2px #fff, 0 2px 10px rgba(0,0,0,.3); }
+  .rbt-full-on .rbt-rec-float.is-recording::before { border-radius: 2px; }
   /* The map in greyscale: the colours are taken off the tiles, and the roads stay sharp. */
   .rbt-mono .leaflet-tile-pane { filter: grayscale(1) contrast(1.05) brightness(1.04); }
   /* Zoom buttons in full screen: larger, so they are easy to press while driving (44px and up). */
@@ -1159,7 +1165,7 @@ html[data-mode="dark"] .laps-peek { background: #000000; color: #ffffff; }
 <script src="js/racebox-app.js?v=6"></script>
 <script src="js/racebox-stage.js?v=5"></script>
 <script src="js/racebox-timing.js?v=23"></script>
-<script src="js/racebox-test.js?v=93"></script>
+<script src="js/racebox-test.js?v=94"></script>
 <script>
   (function () {
       var hamburger = document.getElementById('hamburger');

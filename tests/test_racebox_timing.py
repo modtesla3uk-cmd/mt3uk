@@ -417,10 +417,24 @@ def test_choosing_a_track_shows_that_track_on_the_map_even_when_the_car_is_elsew
     assert abs(view["lat"] - 52.124) < 0.1, view
     expect(page.locator("#rbt-track-banner")).to_be_hidden()
     expect(page.locator("#rbt-recentre .recentre-label")).to_be_hidden()
+    # With the map on the car, Show track goes back to the chosen track, and Find my car comes back with it.
+    show = page.locator("#rbt-showtrack")
+    expect(show).to_be_visible()
+    expect(show).to_have_text("Show Donington Park")
+    show.click()
+    page.wait_for_function("() => { const v = window.MT3UKRaceBoxMap.view(); return v && Math.abs(v.lat - 52.83) < 0.1; }", timeout=15000)
+    expect(page.locator("#rbt-track-banner")).to_have_text("Showing Donington Park")
+    expect(page.locator("#rbt-recentre")).to_contain_text("Find my car")
+    expect(show).to_be_hidden()
+    # More readings do not pull the map back to the car while the track is pinned.
+    for _ in range(5):
+        _emit(page, live(speed_ms=3.0))
+    page.wait_for_timeout(800)
+    assert abs(page.evaluate("() => window.MT3UKRaceBoxMap.view()")["lat"] - 52.83) < 0.1
 
 
 FULL_SCREEN_OVERLAPS = """() => {
-  const sel = {fs: '#rbt-full', compass: '#rbt-compass', zoom: '.leaflet-control-zoom', speed: '#rbt-speed-float', rec: '#rbt-rec-float', clear: '#rbt-clear', find: '#rbt-recentre', banner: '#rbt-track-banner'};
+  const sel = {fs: '#rbt-full', compass: '#rbt-compass', zoom: '.leaflet-control-zoom', speed: '#rbt-speed-float', rec: '#rbt-rec-float', clear: '#rbt-clear', find: '#rbt-recentre', banner: '#rbt-track-banner', showtrack: '#rbt-showtrack'};
   const r = {};
   for (const k in sel) { const e = document.querySelector(sel[k]); if (!e) continue; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue; const b = e.getBoundingClientRect(); if (b.width < 2) continue; r[k] = [b.left, b.top, b.right, b.bottom]; }
   const out = [], ks = Object.keys(r);
@@ -446,3 +460,28 @@ def test_no_full_screen_map_button_covers_another_with_a_track_shown(page, size)
     res = page.evaluate(FULL_SCREEN_OVERLAPS)
     assert "find" in res["seen"] and "banner" in res["seen"], res
     assert res["out"] == [], res
+    # And with the map on the car: Show track is where the note was, and nothing overlaps.
+    page.locator("#rbt-recentre").click()
+    page.wait_for_timeout(600)
+    res = page.evaluate(FULL_SCREEN_OVERLAPS)
+    assert "showtrack" in res["seen"], res
+    assert res["out"] == [], res
+
+
+def test_the_full_screen_record_button_is_red_and_wide_then_becomes_a_dark_stop(page):
+    page.set_viewport_size({"width": 412, "height": 900})
+    page.add_init_script("localStorage.setItem('mt3ukColourMode', 'dark');")
+    page.goto("/racebox.html")
+    page.evaluate("(b) => window.__rbEmit('status', { state: 'connected', detail: 'RaceBox Mini S 2242505877' })", None)
+    _emit(page, live(speed_ms=0.0))
+    page.locator("#rbt-full").click()
+    rec = page.locator("#rbt-rec-float")
+    expect(rec).to_be_enabled(timeout=10000)
+    expect(rec).to_have_text("Record")
+    assert page.evaluate("() => getComputedStyle(document.getElementById('rbt-rec-float')).backgroundColor") == "rgb(211, 47, 47)"
+    assert rec.bounding_box()["width"] >= 190
+    rec.click()
+    expect(rec).to_have_text("Stop")
+    assert page.evaluate("() => getComputedStyle(document.getElementById('rbt-rec-float')).backgroundColor") == "rgb(30, 33, 36)"
+    rec.click()
+    expect(rec).to_have_text("Record")

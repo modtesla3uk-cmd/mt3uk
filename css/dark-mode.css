@@ -160,7 +160,7 @@ html[data-mode="dark"] .rbt-d-gring { stroke: #6b727c; }
 html[data-mode="dark"] .rbt-d-gcross { stroke: #44494f; }
 html[data-mode="dark"] .rbt-d-gdot { fill: #ff6b5e; }
 /* The map, in dark mode, is dark grey like Navigate's, and the readings over and under it are light. */
-html[data-mode="dark"] .rbt-map .leaflet-tile-pane, html[data-mode="dark"] .rbt-view-map .leaflet-tile-pane { filter: grayscale(1) invert(.92) brightness(.95) contrast(1.15); }
+html[data-mode="dark"] .rbt-map .leaflet-tile-pane, html[data-mode="dark"] .rbt-view-map .leaflet-tile-pane { filter: invert(.9) hue-rotate(195deg) saturate(.75) brightness(1.15) contrast(1.1); }
 html[data-mode="dark"] .rbt-map.leaflet-container, html[data-mode="dark"] .rbt-view-map.leaflet-container { background: #1e2124; }
 html[data-mode="dark"].rbt-full-on .rbt-street, html[data-mode="dark"].rbt-full-on #rbt-pos, html[data-mode="dark"].rbt-full-on .rbt-grid dd { color: #eef2f7 !important; }
 html[data-mode="dark"].rbt-full-on .rbt-grid .rbt-fix-good dd { color: #4cc38a !important; }
@@ -171,3 +171,6 @@ html[data-mode="dark"].rbt-full-on .rbt-map-wrap > .rbt-heading-tile { text-shad
 html[data-mode="dark"].rbt-full-on .rbt-map-wrap > .rbt-heading-tile dd { color: #eef2f7; }
 html[data-mode="dark"] .rbt-tm-unitbtn span { color: #aab2bd; }
 html[data-mode="dark"] .rbt-tm-unitbtn span.is-on { background: #f5c542; color: #111111; }
+html[data-mode="dark"] .rbt-track-banner { background: rgba(30,33,36,.95); color: #eef2f7; }
+html[data-mode="dark"] .rbt-map-frame > .recentre:not(.is-find) { background: #1e2124; color: #eef2f7; border-color: rgba(255,255,255,.28); }
+html[data-mode="dark"] .rbt-map-frame > .recentre.is-find { background: #f5c542; border-color: #f5c542; color: #111111; }

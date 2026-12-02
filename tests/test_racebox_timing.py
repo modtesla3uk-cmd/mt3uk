@@ -367,7 +367,8 @@ def test_the_full_screen_map_starts_below_the_status_bar_and_has_a_dark_map(page
     }""")
     for key in ("menu", "fs", "speed"):
         assert "safe-area-inset-top" in rules[key], rules
-    assert "grayscale" in rules["dark"] and "invert" in rules["dark"], rules
+    # The dark map keeps some colour (fields, the circuit) and is lighter than plain grey, so the roads can be seen.
+    assert "hue-rotate" in rules["dark"] and "invert" in rules["dark"] and "grayscale" not in rules["dark"], rules
 
 
 def test_the_landscape_timer_fits_the_screen_and_cannot_be_panned(page):
@@ -405,8 +406,14 @@ def test_choosing_a_track_shows_that_track_on_the_map_even_when_the_car_is_elsew
     page.wait_for_timeout(800)
     view = page.evaluate("() => window.MT3UKRaceBoxMap.view()")
     assert abs(view["lat"] - 52.83) < 0.1, view
+    # The map says which track it is showing, and the recentre button says Find my car.
+    expect(page.locator("#rbt-track-banner")).to_have_text("Showing Donington Park")
+    expect(page.locator("#rbt-recentre")).to_contain_text("Find my car")
+    expect(page.locator("#rbt-recentre")).to_be_visible()
     # Recentre finds the car again.
     page.locator("#rbt-recentre").click()
     page.wait_for_timeout(800)
     view = page.evaluate("() => window.MT3UKRaceBoxMap.view()")
     assert abs(view["lat"] - 52.124) < 0.1, view
+    expect(page.locator("#rbt-track-banner")).to_be_hidden()
+    expect(page.locator("#rbt-recentre .recentre-label")).to_be_hidden()

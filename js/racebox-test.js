@@ -674,6 +674,7 @@
     clearLayout();
     layoutInfo = { source: 'none', venue: v ? v.name : '' };
     trackView = v || null;
+    paintFindCar();
     if (!v) return;
     fetchOutline(v).then(function (pts) {
       if (my !== layoutToken) return;
@@ -761,6 +762,7 @@
         setDot(true);
         // The map glides after the car, a part of the way each frame, rather than jumping to it.
         follow(here);
+        paintFindCar();
       }
     });
   }
@@ -954,6 +956,15 @@
   var rotWrap = null, headingUp = true, lastHeading = null, curDeg = 0, rotRaf = null;
   // The map follows the car smoothly: each frame it moves a fifth of the way to the car, so it does not jump every half second.
   var followRaf = null, followAt = null;
+  // The note saying which track is shown, and the recentre button reading Find my car, while the map is on a chosen track and
+  // the car is somewhere else (or has no fix yet, when there is only the note).
+  function paintFindCar() {
+    var b = $('rbt-track-banner'), r = $('rbt-recentre');
+    var here = pts.length ? pts[pts.length - 1] : null;
+    var away = !!trackView && (!here || farFromTrack(here));
+    if (b) { b.hidden = !away; b.textContent = away ? 'Showing ' + trackView.name : ''; }
+    if (r) r.classList.toggle('is-find', !!(away && here));
+  }
   function farFromTrack(here) { return !!trackView && distKm({ lat: here[0], lng: here[1] }, trackView) > NEAR_TRACK_KM; }
   function follow(here) {
     if (farFromTrack(here)) { followAt = null; return; }  // the map stays on the chosen track while the car is somewhere else
@@ -1148,7 +1159,7 @@
     $('rbt-unit').addEventListener('click', toggleUnit);
     $('rbt-clear').addEventListener('click', clearTrail);
     var rcb = $('rbt-recentre');
-    if (rcb) rcb.addEventListener('click', function () { trackView = null; if (map && pts.length) map.setView(pts[pts.length - 1], Math.max(map.getZoom(), 15), { animate: true }); });
+    if (rcb) rcb.addEventListener('click', function () { trackView = null; paintFindCar(); if (map && pts.length) map.setView(pts[pts.length - 1], Math.max(map.getZoom(), 15), { animate: true }); });
     $('rbt-full').addEventListener('click', function () { setFull(!document.documentElement.classList.contains('rbt-full-on')); });
     $('rbt-menu').addEventListener('click', function () { var f = $('rbt-flyout'); setMenu(!(f && f.classList.contains('is-open'))); });
     $('rbt-zero').addEventListener('click', zeroG);

@@ -435,3 +435,36 @@ html[data-mode="dark"] .tp-mopts-x { color: #eef2f7 !important; background: none
 html[data-mode="dark"] .lh-new, html[data-mode="dark"] .lh-sec span.lh-new { background: #f5c542 !important; background-color: #f5c542 !important; color: #111111 !important; border-color: #f5c542 !important; }
 /* Leaderboard table headings: dark strip so the light words read */
 html[data-mode="dark"] .lb-head { background: #1e2124 !important; border-bottom-color: #3a3f46 !important; color: #c9d0d9 !important; }
+/* Sessions list: date heading button has no box, the selected bar and rank pills are dark */
+html[data-mode="dark"] button.tp-daygroup-title { border: 0 !important; background: none !important; box-shadow: none !important; }
+html[data-mode="dark"] .tp-pickbar { background: #2a2f36 !important; color: #eef2f7 !important; border: 1px solid #3a3f46; }
+html[data-mode="dark"] .tp-pickbar span { color: #eef2f7 !important; }
+html[data-mode="dark"] .tp-rank { background: #2a2f36 !important; border-color: #4a515b !important; color: #eef2f7 !important; }
+html[data-mode="dark"] .tp-rank-1 { background: #3a3216 !important; border-color: #b8921f !important; color: #f5d56b !important; }
+html[data-mode="dark"] .tp-rank-2 { background: #2f343b !important; border-color: #8a93a0 !important; color: #dfe3e8 !important; }
+html[data-mode="dark"] .tp-rank-3 { background: #3a2a1c !important; border-color: #b0733a !important; color: #f0c9a0 !important; }
+/* Leaderboard medals: dark words on the gold, silver and bronze discs */
+html[data-mode="dark"] .lb-top1 .lb-pos, html[data-mode="dark"] .lb-top3 .lb-pos, html[data-mode="dark"] .lb-pos.lb-medal-gold, html[data-mode="dark"] .lb-pos.lb-medal-bronze, html[data-mode="dark"] .lb-pos.lb-medal-silver { color: #141618 !important; }
+/* My Garage sign-in, Track Mode and Laps sign-in in dark mode: light words on the dark cards */
+html[data-mode="dark"] .mb-member-head, html[data-mode="dark"] .mb-card p, html[data-mode="dark"] .mb-card label, html[data-mode="dark"] .mb-card summary, html[data-mode="dark"] .mb-card li, html[data-mode="dark"] .mb-card strong, html[data-mode="dark"] .mb-card .mb-field-hint, html[data-mode="dark"] .mb-card h2, html[data-mode="dark"] .mb-card h3 { color: #eef2f7 !important; }
+html[data-mode="dark"] .mb-card .mb-field-hint a, html[data-mode="dark"] .mb-card a:not(.btn) { color: #f5c542 !important; }
+html[data-mode="dark"] button.mb-signin-newbuild-btn { background: #2a2f36 !important; color: #eef2f7 !important; border: 1px solid #4a515b !important; }
+html[data-mode="dark"] .si-switch, html[data-mode="dark"] .si-card p, html[data-mode="dark"] .si-card label, html[data-mode="dark"] .si-card h2, html[data-mode="dark"] .si-card summary { color: #eef2f7 !important; }
+html[data-mode="dark"] .tm-row.tm-head, html[data-mode="dark"] .tm-row.tm-head div { background: #1e2124 !important; color: #c9d0d9 !important; }
+html[data-mode="dark"] .tm-tile .tm-num, html[data-mode="dark"] .tm-num { color: #eef2f7 !important; }
+html[data-mode="dark"] .mb-card, html[data-mode="dark"] .mb-panel, html[data-mode="dark"] .mb-car { background: #1e2124 !important; border-color: #3a3f46 !important; color: #eef2f7 !important; }
+/* My Garage in dark mode: the page's own colour variables flip, so every card, button and line follows. */
+html[data-mode="dark"] body.page-garage { --ink: #eef2f7; --white: #1e2124; --paper: #141618; --paper-2: #1e2124; --steel: #c9d0d9; --hairline: #3a3f46; --hairline-strong: #4a515b; --line: #3a3f46; }
+html[data-mode="dark"] body.page-garage .mb-back-btn { background: #1e2124 !important; color: #eef2f7 !important; }
+html[data-mode="dark"] body.page-garage .mbm-welcome, html[data-mode="dark"] body.page-garage .mb-car-laps, html[data-mode="dark"] body.page-garage .laps-strip { background: #1e2124 !important; color: #eef2f7 !important; border-color: #3a3f46 !important; }
+html[data-mode="dark"] body.page-garage .laps-preview-note { background: #2b2614 !important; color: #f3dc8a !important; border-color: #7a6a2a !important; }
+html[data-mode="dark"] body.page-garage .laps-preview-note b, html[data-mode="dark"] body.page-garage .laps-preview-note a { color: #ffe9a0 !important; }
+html[data-mode="dark"] body.page-garage .mb-car-tile-thumb { background: #1e2124 !important; }
+html[data-mode="dark"] body.page-garage details.mb-car-fold, html[data-mode="dark"] body.page-garage .mb-vote-hint { background: #1e2124 !important; color: #eef2f7 !important; border-color: #3a3f46 !important; }
+html[data-mode="dark"] body.page-garage .mb-vote-hint *, html[data-mode="dark"] body.page-garage details.mb-car-fold summary, html[data-mode="dark"] body.page-garage details.mb-car-fold summary span { color: #eef2f7 !important; }
+html[data-mode="dark"] body.page-garage .mb-vote-hint a { color: #f5c542 !important; }
+html[data-mode="dark"] body.page-garage button.mb-add-photo-btn, html[data-mode="dark"] body.page-garage button.mb-add-photo-btn * { background: #f5c542 !important; color: #111111 !important; border-color: #f5c542 !important; }
+html[data-mode="dark"][data-mode="dark"][data-mode="dark"] body.page-garage button.mb-btn.mb-add-photo-btn { background-color: #f5c542 !important; color: #111111 !important; border-color: #f5c542 !important; }
+/* The MT3UK logo in the header is dark: lift it so it shows on the dark header */
+html[data-mode="dark"] body.page-garage header .logo img, html[data-mode="dark"] body.page-garage header img[alt*="MT3UK"] { filter: brightness(0) invert(1); }
+html[data-mode="dark"][data-mode="dark"][data-mode="dark"] body.page-garage button.mb-btn.mb-btn.mb-add-photo-btn.mb-add-photo-btn.mb-btn { background-color: #f5c542 !important; color: #111111 !important; border-color: #f5c542 !important; }

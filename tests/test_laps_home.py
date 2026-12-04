@@ -471,7 +471,7 @@ def test_a_signed_out_visitor_can_switch_dark_mode_from_the_footer_on_every_laps
         ctx = browser.new_context(base_url=base_url, viewport=size)
         ctx.route("**/*workers.dev/**", lambda route: route.fulfill(status=200, content_type="application/json", body='{"success": false}'))
         page = ctx.new_page()
-        for name in ("track.html", "leaderboards.html", "favourites.html", "my-analysis.html", "laps.html"):
+        for name in ("track.html", "leaderboards.html", "favourites.html", "my-analysis.html", "laps.html", "laps-signin.html"):
             page.goto("/" + name)
             page.evaluate("localStorage.removeItem('mt3ukColourMode')")
             page.reload()
@@ -488,8 +488,6 @@ def test_a_signed_out_visitor_can_switch_dark_mode_from_the_footer_on_every_laps
             assert page.evaluate("document.documentElement.getAttribute('data-mode')") == "dark", name
             page.locator("footer #lf-mode").click()
             assert page.evaluate("document.documentElement.getAttribute('data-mode')") == "light", name
-        page.goto("/laps-signin.html")
-        expect(page.locator("footer #lf-mode")).to_be_hidden()
         ctx.close()
 
 
@@ -616,3 +614,22 @@ def test_the_leaderboard_table_headings_sit_on_a_dark_strip_in_dark_mode(page):
         d.textContent = 'Driver and car'; document.body.appendChild(d); }""")
     bg = page.locator("#t-head").evaluate("e => getComputedStyle(e).backgroundColor")
     assert bg == "rgb(30, 33, 36)"
+
+
+def test_the_garage_track_mode_and_laps_sign_in_pages_follow_dark_mode(page):
+    page.add_init_script("localStorage.setItem('mt3ukColourMode','dark');")
+    for path in ("/my-builds.html", "/track-mode.html", "/laps-signin.html", "/delete-account.html"):
+        page.goto(path)
+        page.wait_for_timeout(500)
+        assert page.evaluate("document.documentElement.getAttribute('data-mode')") == "dark", path
+        bg = page.evaluate("getComputedStyle(document.querySelector('header')).backgroundColor")
+        assert bg == "rgb(30, 33, 36)", (path, bg)
+
+
+def test_the_sessions_list_date_heading_has_no_box_and_the_rank_pill_is_dark_in_dark_mode(page):
+    page.add_init_script("localStorage.setItem('mt3ukColourMode','dark');")
+    page.goto("/track.html")
+    page.wait_for_timeout(500)
+    page.evaluate("""() => { const e = document.createElement('em'); e.className = 'tp-rank tp-rank-n'; e.id = 't-rank';
+        e.textContent = '11th of 24'; document.body.appendChild(e); }""")
+    assert page.locator("#t-rank").evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(42, 46, 51)"

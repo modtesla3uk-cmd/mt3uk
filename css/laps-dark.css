@@ -431,3 +431,7 @@ html[data-mode="dark"] .tp-mopts-card { background: rgba(22, 27, 34, .94) !impor
 html[data-mode="dark"] .tp-mopts-card, html[data-mode="dark"] .tp-mopts-card label, html[data-mode="dark"] .tp-mopts-card span, html[data-mode="dark"] .tp-mopts-head, html[data-mode="dark"] .tp-mopts-head span { color: #eef2f7 !important; }
 html[data-mode="dark"] .tp-mopts-head { border-bottom-color: #3a4350 !important; }
 html[data-mode="dark"] .tp-mopts-x { color: #eef2f7 !important; background: none !important; }
+/* The New pill: gold with dark words so it reads on the dark cards */
+html[data-mode="dark"] .lh-new, html[data-mode="dark"] .lh-sec span.lh-new { background: #f5c542 !important; background-color: #f5c542 !important; color: #111111 !important; border-color: #f5c542 !important; }
+/* Leaderboard table headings: dark strip so the light words read */
+html[data-mode="dark"] .lb-head { background: #1e2124 !important; border-bottom-color: #3a3f46 !important; color: #c9d0d9 !important; }

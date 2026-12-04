@@ -598,3 +598,21 @@ def test_the_desktop_intro_has_a_framed_animation_card_and_two_rows_of_buttons(p
     # The four buttons wrap onto two rows instead of squeezing the animation.
     tops = page.evaluate("() => Array.from(document.querySelectorAll('.lh-hero .tp-actions .btn')).filter(b => b.offsetParent).map(b => Math.round(b.getBoundingClientRect().top))")
     assert len(set(tops)) == 2, tops
+
+
+def test_the_new_pill_is_gold_with_dark_words_in_dark_mode(page):
+    page.add_init_script("localStorage.setItem('mt3ukColourMode','dark');")
+    page.goto("/laps.html")
+    page.evaluate("""() => { const s = document.createElement('section'); s.className = 'lh-sec';
+        s.innerHTML = '<span class="lh-new" id="t-new">New</span>'; document.body.appendChild(s); }""")
+    c = page.locator("#t-new").evaluate("e => { const s = getComputedStyle(e); return [s.backgroundColor, s.color]; }")
+    assert c == ["rgb(245, 197, 66)", "rgb(17, 17, 17)"]
+
+
+def test_the_leaderboard_table_headings_sit_on_a_dark_strip_in_dark_mode(page):
+    page.add_init_script("localStorage.setItem('mt3ukColourMode','dark');")
+    page.goto("/leaderboards.html")
+    page.evaluate("""() => { const d = document.createElement('div'); d.className = 'lb-head'; d.id = 't-head';
+        d.textContent = 'Driver and car'; document.body.appendChild(d); }""")
+    bg = page.locator("#t-head").evaluate("e => getComputedStyle(e).backgroundColor")
+    assert bg == "rgb(30, 33, 36)"

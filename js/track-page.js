@@ -2830,7 +2830,7 @@
         h += '<div class="tp-notice is-warn" id="tp-pick-layout">' + icon('warn') + '<div><b>Which organiser was it?</b><br>' + esc(s.venue || 'This track') + ' has a listed course, so ' + (a.orgNew ? 'type the new organiser\'s name below before your runs are timed.' : 'choose the organiser above before your runs are timed. If the organiser is not listed, choose Add a new organiser.') + '</div></div>';
       } else {
         var timed = s.laps.filter(function (l) { return l.kind === 'timed'; }).length;
-        h += '<div class="tp-notice is-ok">' + miniMap(s) + '<div><b>' + esc(s.venue ? trackName(s) : (a.venueName || 'Your track')) + '</b><br>' +
+        h += '<div class="tp-notice is-ok">' + miniMap(s) + '<div><b class="tp-coursename">' + esc(s.venue ? trackName(s) : (a.venueName || 'Your track')) + '</b><br>' +
           (s.autoLine ? 'No start line is set for this track, so your laps were found from your own trace. ' : s.officialLines ? 'Timed with this course\'s official ' + (isSprint ? 'start and finish lines' : 'start line') + ', which only MT3UK sets so results stay comparable. ' : s.venueId ? 'Found from the GPS in your file. ' : isSprint ? 'Timed between the start and finish you picked. ' : 'Timed from the start line you picked. ') + timed + ' timed ' + word + (timed === 1 ? '' : 's') + (s.bestTime ? ', best ' + V.fmtLap(s.bestTime) : '') + '.</div></div>';
         // A pass with a long stop in the middle is not a lap: this is probably a sprint or hill climb file.
         var lapTimes = (s.laps || []).filter(function (l) { return l.kind === 'timed'; }).map(function (l) { return l.time; });
@@ -5546,7 +5546,9 @@
           d.setAttribute('stroke-width', '2');
         });
       }
-      function renderAt(t) {
+      // peek: the pointer is only hovering over a chart, so the cars, readings and cursors follow it, but the slider, the clock and the
+      // sound are left alone.
+      function renderAt(t, peek) {
         var x = Math.min(dmax, Math.max(distAtTime(A.trace, t), distAtTime(B.trace, t)));
         move(x);
         drawGMeter(t);
@@ -5555,6 +5557,7 @@
         updateMini();
         [sp, dl].forEach(function (o) { if (o) o.show(x); });
         gls.forEach(function (g) { g.show(Math.min(t, tEndG)); });
+        if (peek) return;
         var sc = document.getElementById('tp-scrub'), ck = document.getElementById('tp-clock');
         if (sc) { sc.value = t; scrubFill(sc); }
         if (ck) ck.textContent = clock(t) + ' / ' + clock(pb.tEnd);
@@ -5752,7 +5755,7 @@
             // The time labels sit under the last chart only; the ones above share its axis.
             H: defs.length > 1 ? Hn + (first ? 14 : 0) + (di === defs.length - 1 ? 20 : 0) : H, top: topM, bottom: di === defs.length - 1 ? undefined : 8, x0: 0, x1: tEndG, y0: gy[0], y1: gy[gy.length - 1], xt: di === defs.length - 1 ? xt : [], xf: mss, yt: gy, zero: 0, yf: function (v) { return v + ' g'; },
             // Moving over a chart moves playback to that moment, slider, cursors and all.
-            series: series, under: underG, tip: tip, onMove: function (t) { stopPlay(); pb.active = true; pb.t = t; renderAt(t); }, onHover: function (t) { if (gl && gl.label) gl.label(t); }, onLeave: leave
+            series: series, under: underG, tip: tip, onMove: function (t) { stopPlay(); pb.active = true; pb.t = t; renderAt(t); }, onHover: function (t) { if (gl && gl.label) gl.label(t); hoverAtTime(t); }, onLeave: leave
           });
           gls.push(gl);
           if (first) speedAtCursor(svg, gl, topM);
@@ -5788,7 +5791,7 @@
         H: 240, x0: 0, x1: dmax, y0: 0, y1: yt[yt.length - 1], xt: xt, xf: xf, yt: yt,
         series: [{ color: c2, pts: B.trace.map(function (p) { return [p[0], V.spd(p[4])]; }), at: function (x) { return V.spd(at(B.trace, x)[4]); } }, { color: c1, pts: A.trace.map(function (p) { return [p[0], V.spd(p[4])]; }), at: function (x) { return V.spd(at(A.trace, x)[4]); } }],
         under: function (svg, X) { (s.corners || []).forEach(function (c) { var t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('x', X(c.d)); t.setAttribute('y', 22); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-weight', '700'); t.textContent = c.n; svg.appendChild(t); }); },
-        tip: tipF, onMove: holdAt, onLeave: leave
+        tip: tipF, onMove: holdAt, onHover: hoverAt, onLeave: leave
       });
       var dp = [];
       // Lap A against lap B as the reference, as racing apps show a delta: below the line A is quicker (negative), above it slower.
@@ -5797,13 +5800,18 @@
       var gyt = V.nice(Math.min(-0.5, gmin), Math.max(0, gmax), 4);
       dl = V.line(document.getElementById('tp-delta'), {
         H: 150, x0: 0, x1: dmax, y0: gyt[0], y1: gyt[gyt.length - 1], xt: xt, xf: xf, yt: gyt, zero: 0, yf: function (v) { return (v > 0 ? '+' : '') + v + ' s'; },
-        series: [{ color: c1, area: true, pts: dp, at: function (x) { return at(A.trace, x)[1] - at(B.trace, x)[1]; } }], tip: tipF, onMove: holdAt, onLeave: leave
+        series: [{ color: c1, area: true, pts: dp, at: function (x) { return at(A.trace, x)[1] - at(B.trace, x)[1]; } }], tip: tipF, onMove: holdAt, onHover: hoverAt, onLeave: leave
       });
       // Hovering a chart takes over from playback.
       function userHover() { stopPlay(); pb.active = false; }
       // Held on the speed or time-gap chart: the playback moves to that point of the lap, and stays there when the finger lifts
       // (leave() redraws pb.t), like the G-force charts.
       function holdAt(x) { stopPlay(); if (!mo) return; var w = move(x); pb.active = true; pb.t = w; renderAt(w); }
+      // Hovering a chart with the mouse moves the cars on the map, the G meter, the readings and the cursor on every chart to that
+      // point, so the speed and the g-force are seen at the same moment. Nothing is held: moving away puts it back (leave()), and
+      // playback is left alone while it runs.
+      function hoverAt(x) { if (!mo || pb.playing) return; renderAt(move(x), true); }
+      function hoverAtTime(t) { if (!mo || pb.playing) return; renderAt(t, true); }
       stopPlay();
       pb.active = false; pb.t = 0;
       pb.tEnd = Math.max(A.trace[A.trace.length - 1][1], B.trace[B.trace.length - 1][1]);

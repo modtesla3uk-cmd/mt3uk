@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-default-mode="light">
-<head><link rel="stylesheet" href="css/site-theme.css?v=3"><script src="js/site-theme.js?v=2"></script><script src="js/colour-mode.js?v=4"></script><link rel="stylesheet" href="css/laps-dark.css?v=63">
+<head><link rel="stylesheet" href="css/site-theme.css?v=3"><script src="js/site-theme.js?v=2"></script><script src="js/colour-mode.js?v=4"></script><link rel="stylesheet" href="css/laps-dark.css?v=67">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Track sessions: map and compare every lap - Laps by MT3UK</title>
@@ -703,7 +703,7 @@
   /* The G meter on the map: a small set of rings at half a g, one dot per lap, below the map's filter button, on the left edge,
      where the controls are not. It does not take the touches (the map under it can still be held). */
   .tp-mapwrap { position: relative; }
-  .tp-gmeter { position: absolute; left: 10px; bottom: 44px; width: 112px; padding: 4px 6px; border-radius: var(--radius-sm); background: rgba(13, 59, 51, .92); pointer-events: none; z-index: 3; }
+  .tp-gmeter { position: absolute; left: 10px; bottom: 44px; width: 112px; padding: 4px 6px; border-radius: var(--radius-sm); background: rgba(13, 59, 51, .5); pointer-events: none; z-index: 3; }
   @media (max-width: 780px), (orientation: landscape) and (max-height: 500px) { .tp-gmeter { width: 100px; } }
   /* The labels round the meter: the scale (2 g at the outer ring) at the top, bottom, left and right. The changing figures are gone. */
   .tp-gm-scale { fill: #ffffff; font-size: 10px; font-weight: 700; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
@@ -743,7 +743,7 @@
   /* Current, best and last lap, bottom left of the map: a large box for this lap's time, then the lap, the best and the last, as on a
      VBOX display, in the site's navy-green with gold labels. */
   .tp-laptimes { position: absolute; left: 10px; bottom: 44px; z-index: 3; pointer-events: none; width: 176px; display: flex; flex-direction: column; gap: 5px; }
-  .tp-laptimes > div { background: rgba(13, 59, 51, .92); border-radius: 8px; padding: 4px 10px; color: #ffffff; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+  .tp-laptimes > div { background: rgba(13, 59, 51, .5); border-radius: 8px; padding: 4px 10px; color: #ffffff; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
   .tp-lt-now { justify-content: center !important; padding: 6px 10px !important; }
   .tp-lt-now b { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .tp-lt-row span { font-size: .8rem; font-weight: 600; color: #e0b44a; }
@@ -761,10 +761,10 @@
   /* In the wide full screen (a desktop, or a phone on its side) the G meter, the lap times, the overview and the speed box sit
      on the map: the meter and the speed box along the bottom, the lap times top left (placeGMeter in js/track-page.js moves them). */
   #tp-mapcard.is-full[data-layout="wide"] #tp-mapwrap #tp-gmeter { left: auto; right: 330px; top: auto; bottom: 34px; width: 140px; }
-  #tp-mapcard.is-full[data-layout="wide"] .tp-overview { left: 10px; right: auto; bottom: 56px; width: 200px; height: 200px; background: rgba(13, 59, 51, .92); border-radius: var(--radius-sm); }
+  #tp-mapcard.is-full[data-layout="wide"] .tp-overview { left: 10px; right: auto; bottom: 56px; width: 200px; height: 200px; background: rgba(13, 59, 51, .5); border-radius: var(--radius-sm); }
   #tp-mapcard.is-full[data-layout="wide"] .tp-laptimes { left: 10px; bottom: auto; top: 96px; width: 240px; }
   /* The speed box on the map, bottom right: the lap's speed big, the other lap beside it, as on the VBOX mock-up. */
-  #tp-mapcard.is-full[data-layout="wide"] #tp-mapwrap #tp-speed-read { position: absolute; left: auto; right: 10px; top: auto; bottom: 34px; z-index: 3; margin: 0; padding: 8px 14px; border-radius: var(--radius-sm); background: rgba(13, 59, 51, .92); color: #ffffff; text-shadow: none; font-size: 1.1rem; align-items: flex-end; gap: 16px; pointer-events: none; }
+  #tp-mapcard.is-full[data-layout="wide"] #tp-mapwrap #tp-speed-read { position: absolute; left: auto; right: 10px; top: auto; bottom: 34px; z-index: 3; margin: 0; padding: 8px 14px; border-radius: var(--radius-sm); background: rgba(13, 59, 51, .5); color: #ffffff; text-shadow: none; font-size: 1.1rem; align-items: flex-end; gap: 16px; pointer-events: none; }
   #tp-mapcard.is-full[data-layout="wide"] #tp-mapwrap #tp-speed-read #tp-speed-vals { gap: 16px; align-items: flex-end; }
   #tp-mapcard.is-full[data-layout="wide"] #tp-speed-vals .tp-spd b { font-size: 3rem; line-height: 1; }
   #tp-mapcard.is-full[data-layout="wide"] #tp-speed-vals .tp-spd + .tp-spd b { font-size: 1.5rem; }
@@ -786,14 +786,14 @@
      map, the speed figures at the right at eye level, and the controls at the bottom right. With the charts on the map is narrower,
      so the controls sit under the map's right side and the overview is left out. */
   @media (max-height: 500px) {
-    #tp-mapcard.is-full[data-layout="wide"] #tp-mapwrap #tp-gmeter { left: 10px; right: auto; top: 212px; bottom: auto; width: 96px; background: rgba(13, 59, 51, .92); border-radius: var(--radius-sm); padding: 4px 6px; }
+    #tp-mapcard.is-full[data-layout="wide"] #tp-mapwrap #tp-gmeter { left: 10px; right: auto; top: 212px; bottom: auto; width: 96px; background: rgba(13, 59, 51, .5); border-radius: var(--radius-sm); padding: 4px 6px; }
     /* On a phone the G button is left off the meter (it clashed with the lap times), and the lap A and B figures sit inside the
        meter's box, along the bottom of its rings. */
     #tp-mapcard.is-full[data-layout="wide"] #tp-mapwrap #tp-gmeter .tp-gm-toggle { display: none; }
     #tp-mapcard.is-full[data-layout="wide"] #tp-mapwrap #tp-gmeter .tp-gm-read { position: absolute; left: 4px; right: auto; bottom: 4px; margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 0.66rem; }
     /* The lap A and B figures on the phone: no white box, smaller, with a dark shadow so the lap colours read on the dark green. */
     #tp-mapcard.is-full[data-layout="wide"] #tp-mapwrap #tp-gmeter .tp-gm-read span { background: none; padding: 0; font-size: 0.56rem; font-weight: 800; text-shadow: 0 0 2px #000000, 0 0 3px #000000; }
-    #tp-mapcard.is-full[data-layout="wide"] .tp-overview { left: 10px; right: auto; bottom: 6px; width: 78px; height: 78px; background: rgba(13, 59, 51, .92); border-radius: var(--radius-sm); }
+    #tp-mapcard.is-full[data-layout="wide"] .tp-overview { left: 10px; right: auto; bottom: 6px; width: 78px; height: 78px; background: rgba(13, 59, 51, .5); border-radius: var(--radius-sm); }
     #tp-mapcard.is-full[data-layout="wide"] .tp-laptimes { top: 96px; bottom: auto; left: 10px; width: 96px; }
     #tp-mapcard.is-full[data-layout="wide"] .tp-lt-now b { font-size: 1.2rem; }
     #tp-mapcard.is-full[data-layout="wide"] .tp-lt-row span { font-size: .66rem; }
@@ -1070,6 +1070,8 @@
   .tp-sample { overflow-x: auto; border: 1px solid var(--hairline); border-radius: var(--radius-sm); }
   .tp-notice { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--radius); font-size: 0.9rem; margin-bottom: 14px; }
   .tp-notice b { color: var(--ink); }
+  /* The track name on the course card sits on a gold label with dark words, so it reads on any card colour. */
+  .tp-notice .tp-coursename { display: inline-block; margin-bottom: 4px; padding: 2px 10px; border-radius: 999px; background: #f5c542; color: #16233d; }
   .tp-notice.is-ok { background: var(--ok-bg); color: var(--ok-ink); }
   .tp-saved { position: relative; align-items: flex-start; padding-right: 52px; font-size: 1rem; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
   .tp-saved .tp-link { color: inherit; text-decoration: underline; }
@@ -1922,7 +1924,7 @@ html[data-mode="dark"] .laps-peek { background: #000000; color: #ffffff; }
 <script src="js/quota-ring.js?v=20" defer></script>
 <script src="js/car-pick.js?v=5" defer></script>
 <script src="js/racebox-stage.js?v=2" defer></script>
-<script src="js/track-page.js?v=20271172" defer></script>
+<script src="js/track-page.js?v=20271173" defer></script>
 <script src="js/laps-panels.js?v=20271300" defer></script>
 <script src="js/laps-tip.js?v=20271018" defer></script>
 <script src="js/share.js?v=20270301" defer></script>

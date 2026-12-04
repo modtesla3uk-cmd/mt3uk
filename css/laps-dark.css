@@ -412,3 +412,22 @@ html[data-mode="dark"] .laps-tip-pop, html[data-mode="dark"] .tp-dark-hero .laps
 html[data-mode="dark"] .laps-tip-pop > .laps-tip-x { background: #2c3036; color: #eef2f7; }
 html[data-mode="dark"] .tp-vrow.is-on .tp-vdot { border-color: #f5c542; background: radial-gradient(#f5c542 45%, transparent 50%); }
 html[data-mode="dark"] .lh-reel-video { background: #141618; }
+/* Line figures on the Add page: the coordinates were dark green on dark. */
+html[data-mode="dark"] .tp-fignum { color: #eef2f7; }
+/* The track name label keeps its gold with dark words in dark mode too, even where a rule colours bold words light. */
+html[data-mode="dark"] .tp-notice .tp-coursename { background: #f5c542; color: #16233d !important; }
+/* A chosen chip (Conditions, Sharing, Driven wheels, filters) is gold with dark words in dark mode; before, it looked the same as the unchosen ones. */
+html[data-mode="dark"][data-mode="dark"][data-mode="dark"] button.chip.is-on.is-on.is-on.is-on.is-on, html[data-mode="dark"][data-mode="dark"][data-mode="dark"] button.chip[aria-pressed="true"][aria-pressed="true"][aria-pressed="true"][aria-pressed="true"] { background-color: #f5c542 !important; color: #111111 !important; border-color: #f5c542 !important; }
+/* Notices (the course card, Saved, warnings) are dark cards with a coloured edge in dark mode, not the light theme's pale mint and yellow. */
+html[data-mode="dark"] .tp-notice.is-ok { background: #1b2a25 !important; color: #cfeadc !important; border: 1px solid #3a6b58; }
+html[data-mode="dark"] .tp-notice.is-ok b { color: #ffffff; }
+html[data-mode="dark"] .tp-notice.is-ok a { color: #7fd1b5 !important; }
+html[data-mode="dark"] .tp-notice.is-warn { background: #2b2614 !important; color: #f3dc8a !important; border: 1px solid #7a6a2a; }
+html[data-mode="dark"] .tp-notice.is-warn b, html[data-mode="dark"] .tp-notice.is-warn a { color: #ffe9a0 !important; }
+html[data-mode="dark"] .tp-notice.is-admin { background: #2d1f1a !important; color: #f2b9a3 !important; border: 1px solid #7a4a3a; }
+html[data-mode="dark"] .tp-notice.is-admin b, html[data-mode="dark"] .tp-notice.is-admin a { color: #ffd2c2 !important; }
+/* Map options card: dark, so its words and switches read */
+html[data-mode="dark"] .tp-mopts-card { background: rgba(22, 27, 34, .94) !important; border-color: #3a4350 !important; color: #eef2f7 !important; }
+html[data-mode="dark"] .tp-mopts-card, html[data-mode="dark"] .tp-mopts-card label, html[data-mode="dark"] .tp-mopts-card span, html[data-mode="dark"] .tp-mopts-head, html[data-mode="dark"] .tp-mopts-head span { color: #eef2f7 !important; }
+html[data-mode="dark"] .tp-mopts-head { border-bottom-color: #3a4350 !important; }
+html[data-mode="dark"] .tp-mopts-x { color: #eef2f7 !important; background: none !important; }

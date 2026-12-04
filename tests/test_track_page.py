@@ -8213,3 +8213,59 @@ def test_a_track_card_closes_when_tapped_again_and_its_list_goes_with_it(page):
     expect(page.locator(".lb-full .lb-row")).to_have_count(0)
     expect(page.locator(".lb-full")).to_be_hidden()
     expect(card.locator(".lb-podium")).to_be_visible()
+
+
+def test_the_course_name_is_on_a_gold_label_and_the_line_figures_read_in_dark_mode(page):
+    page.add_init_script("localStorage.setItem('mt3ukColourMode', 'dark'); localStorage.setItem('mt3ukTheme', JSON.stringify({main: 'gold', laps: 'gold'}));")
+    open_page(page, FakeWorker())
+    page.get_by_role("link", name="Add a session").click()
+    page.set_input_files("#tp-file", str(FIXTURE))
+    page.locator("#tp-result .tp-notice.is-ok").wait_for(timeout=10000)
+    name = page.locator("#tp-result .tp-notice.is-ok .tp-coursename")
+    expect(name).to_have_text("Thruxton")
+    assert page.evaluate("() => getComputedStyle(document.querySelector('.tp-coursename')).backgroundColor") == "rgb(245, 197, 66)"
+    assert page.evaluate("() => getComputedStyle(document.querySelector('.tp-coursename')).color") == "rgb(22, 35, 61)"
+    # The coordinates are light on the dark card, not the light theme's dark green.
+    assert page.evaluate("() => getComputedStyle(document.querySelector('.tp-fignum')).color") == "rgb(238, 242, 247)"
+
+
+def test_in_dark_mode_a_chosen_chip_is_gold_and_the_saved_banner_is_a_dark_card(page):
+    page.add_init_script("localStorage.setItem('mt3ukColourMode', 'dark'); localStorage.setItem('mt3ukTheme', JSON.stringify({main: 'gold', laps: 'gold'}));")
+    open_page(page, FakeWorker())
+    page.get_by_role("link", name="Add a session").click()
+    page.set_input_files("#tp-file", str(FIXTURE))
+    page.locator("#tp-result .tp-notice.is-ok").wait_for(timeout=10000)
+    wet = page.get_by_role("button", name="Wet").first
+    wet.click()
+    chip = page.locator("[data-cond] button.is-on")
+    expect(chip).to_have_text("Wet")
+    assert page.evaluate("() => getComputedStyle(document.querySelector('[data-cond] button.is-on')).backgroundColor") == "rgb(245, 197, 66)"
+    assert page.evaluate("() => getComputedStyle(document.querySelector('[data-cond] button.is-on')).color") == "rgb(17, 17, 17)"
+    # The unchosen ones stay dark.
+    assert page.evaluate("() => getComputedStyle(document.querySelector('[data-cond] button:not(.is-on)')).backgroundColor") != "rgb(245, 197, 66)"
+    page.get_by_role("button", name="Save session").click()
+    banner = page.locator(".tp-notice.is-ok", has_text="Your session is saved")
+    banner.wait_for(timeout=15000)
+    # Not the light theme's pale mint: a dark card with light words.
+    assert page.evaluate("() => { const n = Array.from(document.querySelectorAll('.tp-notice.is-ok')).find(x => /saved/i.test(x.textContent)); return getComputedStyle(n).backgroundColor; }") == "rgb(27, 42, 37)"
+
+
+def test_hovering_the_speed_chart_moves_the_cars_on_the_map_and_shows_the_g_force_at_the_same_moment(page):
+    fake = FakeWorker()
+    save_thruxton_with_a_member_board(page, fake)
+    page.locator("#tp-cmp-b").select_option("x:m1")
+    page.locator("#tp-speed").scroll_into_view_if_needed()
+    box = page.locator("#tp-speed").bounding_box()
+    visible = "() => document.querySelectorAll('#tp-map2 [visibility=\"visible\"]').length"
+    g_cursor = "() => Array.from(document.querySelectorAll('#tp-gbox svg')).reduce((n, s) => n + s.querySelectorAll('[visibility=\"visible\"]').length, 0)"
+    assert page.evaluate(visible) == 0
+    page.mouse.move(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5)
+    page.wait_for_timeout(300)
+    # Both cars are on the map, and the G-force charts have their cursor at the same point, with no click.
+    assert page.evaluate(visible) >= 2
+    assert page.evaluate(g_cursor) > 0
+    # The clock and slider are left alone by a hover, and moving away puts the map back.
+    assert page.locator("#tp-scrub").input_value() in ("0", "0.0")
+    page.mouse.move(box["x"] + box["width"] * 0.5, box["y"] - 400)
+    page.wait_for_timeout(300)
+    assert page.evaluate(visible) == 0

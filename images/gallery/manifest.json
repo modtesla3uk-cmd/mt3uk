@@ -538,8 +538,10 @@
       "Front grill",
       "Sticker reg plates",
       "Rear side louvre",
-      "Power Frunk"
+      "Power Frunk",
+      "Side fender deco"
     ],
+    "votable": false,
     "color": "White",
     "added": "2026-09-27",
     "group": "diagonal-parking.jpeg"
@@ -560,7 +562,8 @@
       "Front grill",
       "Sticker reg plates",
       "Rear side louvre",
-      "Power Frunk"
+      "Power Frunk",
+      "Side fender deco"
     ],
     "color": "White",
     "added": "2026-09-27",
@@ -582,7 +585,8 @@
       "Front grill",
       "Sticker reg plates",
       "Rear side louvre",
-      "Power Frunk"
+      "Power Frunk",
+      "Side fender deco"
     ],
     "color": "White",
     "added": "2026-09-27",
@@ -604,7 +608,8 @@
       "Front grill",
       "Sticker reg plates",
       "Rear side louvre",
-      "Power Frunk"
+      "Power Frunk",
+      "Side fender deco"
     ],
     "color": "White",
     "added": "2026-09-27",
@@ -1420,7 +1425,8 @@
       "Front grill",
       "Sticker reg plates",
       "Rear side louvre",
-      "Power Frunk"
+      "Power Frunk",
+      "Side fender deco"
     ],
     "color": "White",
     "added": "2026-09-18",
@@ -1800,7 +1806,8 @@
       "Front grill",
       "Sticker reg plates",
       "Rear side louvre",
-      "Power Frunk"
+      "Power Frunk",
+      "Side fender deco"
     ],
     "color": "White",
     "added": "2026-09-18",

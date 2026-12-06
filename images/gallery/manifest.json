@@ -588,6 +588,7 @@
       "Power Frunk",
       "Side fender deco"
     ],
+    "votable": false,
     "color": "White",
     "added": "2026-09-27",
     "group": "diagonal-parking.jpeg"

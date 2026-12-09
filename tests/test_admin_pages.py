@@ -22,7 +22,7 @@ GROUPS = [
     ("grp-reports", "Reports", ["comments-wrap", "rphotos-wrap", "local-wrap", "feedback-wrap"]),
     ("grp-members", "Members", ["subscribers-wrap", "members-msg-wrap", "passkey-nudge-wrap"]),
     ("grp-interviews", "Owner interviews", ["interviews-wrap", "preview-wrap"]),
-    ("grp-shop", "Shop", ["shop-orders-wrap", "shop-stock-wrap", "shop-cards-wrap"]),
+    ("grp-shop", "Shop", ["shop-orders-wrap", "shop-products-wrap", "shop-stock-wrap", "shop-cards-wrap"]),
     ("grp-sharing", "Sharing links", ["card-share-wrap", "home-share-wrap", "fbposts-wrap"]),
 ]
 # The Track sessions tools have a page of their own, in five categories.
@@ -3426,3 +3426,31 @@ def test_admin_shop_stock_panel_switches_a_size_sold_out_and_back(page):
     assert posts[-1] == {"available": False, "variantId": "1001"}
     btn.click()
     expect(btn).to_have_text("M: In stock")
+
+
+def test_admin_shop_products_panel_edits_a_price_and_reorders_photos(page):
+    prod = {"handle": "tee", "title": "MT3UK Tee", "images": ["https://mt3uk.com/images/shop/a.png", "https://mt3uk.com/images/shop/b.png"],
+            "variants": [{"id": 1001, "title": "M", "price": "22.99", "available": True}, {"id": 1002, "title": "L", "price": "22.99", "available": True}]}
+    open_admin(page, "admin.html")
+    posts = []
+    def handler(route):
+        if route.request.method == "POST":
+            body = json.loads(route.request.post_data)
+            posts.append(body)
+            prod["title"] = body["title"]; prod["images"] = body["images"]
+            for v in prod["variants"]:
+                v["price"] = "%.2f" % float(body["prices"][str(v["id"])])
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "products": [prod]}), headers={"Access-Control-Allow-Origin": "*"})
+    page.route("**/shop/catalogue/admin**", handler)
+    page.evaluate("document.dispatchEvent(new CustomEvent('mt3uk-admin-refresh'))")
+    page.locator("#shop-products-wrap summary").click()
+    card = page.locator("#shop-products-list .sp-card").first
+    expect(card.locator("[data-price-all]")).to_have_value("22.99")
+    expect(card.locator(".sp-photo")).to_have_count(2)
+    card.locator("[data-price-all]").fill("24.99")
+    card.locator("[data-first='1']").click()
+    card.locator("[data-save]").click()
+    expect(card.locator("[data-msg]")).to_contain_text("Saved")
+    assert posts[-1]["prices"] == {"1001": "24.99", "1002": "24.99"}
+    assert posts[-1]["images"][0].endswith("b.png")
+    expect(page.locator("#shop-products-list .sp-photo img").first).to_have_attribute("src", "https://mt3uk.com/images/shop/b.png")

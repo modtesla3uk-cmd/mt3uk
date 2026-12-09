@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/admin-page.css?v=20271065">
+<link rel="stylesheet" href="css/admin-page.css?v=20271066">
 <link rel="stylesheet" href="css/admin.css">
 <link rel="stylesheet" href="css/track-map.css">
 <style>
@@ -394,6 +394,12 @@
       <p class="iv-note" id="shop-orders-note" role="status"></p>
       <div id="shop-orders-list"></div>
     </details>
+    <details class="collapsible" id="shop-products-wrap">
+      <summary><h3 class="panel-title">Shop products</h3></summary>
+      <p class="iv-note">Change a product's name, price and photos. A price applies to every size unless the sizes are priced differently. The first photo is the main one shown on the card. Changes show on the shop within a couple of minutes. To add a whole new product, ask for it to be added (it needs a postage weight).</p>
+      <p class="iv-note" id="shop-products-note" role="status"></p>
+      <div id="shop-products-list"></div>
+    </details>
     <details class="collapsible" id="shop-stock-wrap">
       <summary><h3 class="panel-title">Shop stock</h3></summary>
       <p class="iv-note">Switch a size to Sold out and it cannot be bought; switch it back when it is in stock again. The products themselves (names, prices, photos) are in data/shop-catalogue.json.</p>
@@ -423,7 +429,6 @@
         <label class="iv-note">to <input type="date" id="shop-o-end" aria-label="Offer ends"></label>
       </form>
       <div class="iv-toolbar"><textarea id="shop-o-text" rows="2" placeholder="The offer in a line or two" aria-label="Offer text" style="width:100%"></textarea></div>
-      <div class="iv-toolbar"><input type="text" id="shop-o-code" placeholder="Discount code, applied at checkout on Shopify" aria-label="Discount code" autocomplete="off" style="width:100%"></div>
       <p class="iv-note">Items in this offer (pick from the Shop list):</p>
       <div id="shop-o-items"></div>
       <h3 class="sub-head">Placeholder</h3>
@@ -436,11 +441,11 @@
       <p class="iv-note">One highlight per line, shown as text on the Shop card.</p>
       <div class="iv-toolbar"><textarea id="shop-highlights" rows="5" aria-label="Shop card highlights" style="width:100%"></textarea></div>
       <h3 class="sub-head">Units sold</h3>
-      <p class="iv-note">The figure shown on each product's card as &ldquo;sold since launch&rdquo;. The grey figure is the one shown now (from data/merch-sales.json). Type a figure to replace it, or leave the box blank to keep the grey one.</p>
+      <p class="iv-note">Each card shows &ldquo;sold since launch&rdquo;: the figure in the box (what sold before the new shop; the grey figure is the one from data/merch-sales.json, used when the box is blank) <b>plus the real orders counted since</b>, shown beside it. Test orders are never counted, and deleting an order does not take it off.</p>
       <div id="shop-sold-list"></div>
       <div class="iv-toolbar"><button type="button" id="shop-sold-save">Save the units sold</button> <span class="iv-note" id="shop-sold-note" role="status"></span></div>
       <h3 class="sub-head">Discount per product</h3>
-      <p class="iv-note">The percentage off each product on the Shop page, as the Shopify listing shows it. Type a figure from 1 to 100, or leave the box blank for no discount. The shop shows it as soon as it is saved.</p>
+      <p class="iv-note">The percentage off each product on the Shop page, as the shop shows it. Type a figure from 1 to 100, or leave the box blank for no discount. The shop shows it as soon as it is saved.</p>
       <div id="shop-disc-list"></div>
       <div class="iv-toolbar"><button type="button" id="shop-disc-save">Save the discounts</button> <span class="iv-note" id="shop-disc-note" role="status"></span></div>
       <div class="iv-toolbar"><button type="button" id="shop-save">Save the offer and cards</button></div>
@@ -2676,12 +2681,13 @@
 })();
 </script>
 <script src="js/admin-subnav.js?v=20271040" defer></script>
-<script src="js/admin-help.js?v=20271062" defer></script>
+<script src="js/admin-help.js?v=20271063" defer></script>
 <script src="js/admin-section-tools.js?v=1" defer></script>
 <script src="js/admin-alerts.js?v=20261251" defer></script>
-<script src="js/shop-home-admin.js?v=11" defer></script>
+<script src="js/shop-home-admin.js?v=13" defer></script>
 <script src="js/shop-orders-admin.js?v=6" defer></script>
 <script src="js/shop-stock-admin.js?v=1" defer></script>
+<script src="js/shop-products-admin.js?v=1" defer></script>
 <script src="js/card-share-admin.js?v=1" defer></script>
 <script src="js/site-theme-admin.js?v=2" defer></script>
 <script src="js/admin-toast.js?v=1" defer></script>

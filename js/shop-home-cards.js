@@ -16,13 +16,13 @@
     return e;
   }
   // Where each Shop product sits on shop.html, for an item with no link of its own (so the card goes to the item, not the top).
-  // Shopify products go to their place on the Shop page (not to Shopify): the brace, and the merch in the Shop's merch section.
+  // Shop products go to their place on the Shop page: the brace, and the merch in the Shop's merch section.
   var SHOP_ANCHORS = { 'master-cylinder-brace': 'brace', 'model-3-brake-master-cylinder-bracket-for-rhd-models-only': 'brace',
     'evoffer-sport-seats': 'evoffer', 'merch': 'merch', 'mt3uk-official-stickers-white-red-line-3-pack': 'merch',
     'mt3uk-fire-red-hoodie-yellow-line': 'merch', 'mt3uk-grey-hoodie-red-line': 'merch', 'black-mt3uk-tee-red-underline-super-soft': 'merch',
     'black-mt3uk-tee-yellow-underline': 'merch' };
   function shopLink(url, id) {
-    // A product on the Shop page always goes to its place there, even if an older offer saved its Shopify address.
+    // A product on the Shop page always goes to its place there, even if an older offer saved an outside address.
     if (SHOP_ANCHORS[id]) return 'shop.html#' + SHOP_ANCHORS[id];
     var u = String(url || '');
     if (/^https:\/\//.test(u)) {
@@ -71,7 +71,6 @@
     card.appendChild(el('span', 'hp-card-tag', offer.percent ? offer.percent + '% off' : 'Offer'));
     card.appendChild(el('h3', 'hp-card-title', offer.heading));
     if (offer.text) card.appendChild(el('p', 'hp-card-text', offer.text));
-    if (offer.code) card.appendChild(el('p', 'hp-card-text', 'Use code ' + offer.code + ' at checkout.'));
     if (offer.items && offer.items.length) {
       var list = el('ul', 'hp-card-list');
       offer.items.forEach(function (it) {

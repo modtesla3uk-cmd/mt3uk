@@ -3,6 +3,7 @@
 const mod = await import(process.env.WORKER_MODULE);
 const worker = mod.default;
 const kv = new Map();
+const uploaded = [];
 const CATALOGUE = {
   products: [
     { handle: 'black-mt3uk-tee-red-underline-super-soft', title: 'Black MT3UK TEE - Red underline', images: ['images/shop/tee-1.png'], variants: [{ id: 1001, title: 'M', price: '24.99', available: true }] },
@@ -26,7 +27,8 @@ const env = {
   ADMIN_KEY: 'secret',
   STRIPE_SECRET_KEY: 'sk_test_fake',
   VOTES: { get: async k => kv.has(k) ? kv.get(k) : null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); } },
-  SEND_EMAIL: { send: async () => {} }
+  SEND_EMAIL: { send: async () => {} },
+  GALLERY_BUCKET: { put: async (k, v) => { uploaded.push(k); } }
 };
 const ctx = { waitUntil() {}, passThroughOnException() {} };
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
@@ -194,3 +196,35 @@ ok(r.summary && r.summary.shipping.amount === 499, 'stickers with a tee keep the
 globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
 const feed = await worker.fetch(new Request('https://worker.test/shop-products'), env, ctx).then(async x => x.json());
 ok(feed.products[0].images[0] === 'https://mt3uk.com/images/shop/tee-1.png', 'the product feed gives each photo as a full address');
+
+// Product editor: price, name and photo changes are kept, bad ones refused, and the checkout and the feed use them.
+const cat = (method, body, path = '/shop/catalogue/admin', key = 'secret') => worker.fetch(new Request('https://worker.test' + path + (path.includes('?') ? '&' : '?') + 'key=' + key, { method, body: body === undefined ? undefined : (body instanceof Uint8Array ? body : JSON.stringify(body)) }), env, ctx).then(async x => ({ status: x.status, body: await x.json() }));
+let c = await cat('GET', undefined, '/shop/catalogue/admin', 'wrong');
+ok(c.status === 401, 'the product editor needs the admin key');
+c = await cat('POST', { handle: 'black-mt3uk-tee-red-underline-super-soft', title: 'Black MT3UK Tee', prices: { 1001: '26.50' }, images: ['https://mt3uk.com/images/shop/tee-1.png', 'https://pub-818c4c87bd6e40b7afe697d8b72fe4e3.r2.dev/shop/tee/x.jpg'] });
+ok(c.status === 200 && c.body.products[0].variants[0].price === '26.50' && c.body.products[0].title === 'Black MT3UK Tee', 'a price, name and photos can be changed');
+r = await checkout({ country: 'GB', items: [{ variantId: 1001, qty: 1 }] });
+ok(r.status === 200 && lastStripe().get('line_items[0][price_data][unit_amount]') === '2650', 'checkout charges the edited price');
+c = await cat('POST', { handle: 'black-mt3uk-tee-red-underline-super-soft', images: ['https://evil.example/x.png'] });
+ok(c.status === 400, 'a photo from anywhere else is refused');
+c = await cat('POST', { handle: 'black-mt3uk-tee-red-underline-super-soft', prices: { 1001: '0' } });
+ok(c.status === 400, 'a nonsense price is refused');
+c = await cat('POST', { handle: 'nope', title: 'xxxx' });
+ok(c.status === 404, 'an unknown product is refused');
+const png = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 1, 2, 3, 4]);
+c = await cat('POST', png, '/shop/catalogue/admin/image?handle=black-mt3uk-tee-red-underline-super-soft');
+ok(c.status === 200 && /\/shop\/black-mt3uk-tee-red-underline-super-soft\/.+\.png$/.test(c.body.url) && uploaded.length === 1, 'a photo upload goes to the shop folder and gives its address');
+c = await cat('POST', new Uint8Array([1, 2, 3, 4]), '/shop/catalogue/admin/image?handle=black-mt3uk-tee-red-underline-super-soft');
+ok(c.status === 400, 'a file that is not an image is refused');
+
+// Sold counts: a real order adds its quantities, a test order never does, and the public figure carries them.
+ok(!JSON.parse(kv.get('shop-sold') || '{}')['black-mt3uk-tee-red-underline-super-soft'], 'test orders are not counted as sold');
+stripeReply = { url: 'https://checkout.stripe.test/c/pay/abc', id: 'cs_live_SOLDCOUNT00000004' };
+r = await checkout({ country: 'GB', items: [{ variantId: 1001, qty: 3 }] }, wenv);
+const liveEvent = { type: 'checkout.session.completed', data: { object: { ...event.data.object, id: 'cs_live_SOLDCOUNT00000004' } } };
+w = await hook(JSON.stringify(liveEvent));
+ok(JSON.parse(kv.get('shop-sold'))['black-mt3uk-tee-red-underline-super-soft'] === 3, 'a real order adds its quantity to the sold count');
+await hook(JSON.stringify(liveEvent));
+ok(JSON.parse(kv.get('shop-sold'))['black-mt3uk-tee-red-underline-super-soft'] === 3, 'the same order sent again is not counted twice');
+const sales = await worker.fetch(new Request('https://worker.test/shop/sales'), wenv, ctx).then(x => x.json());
+ok(sales.real['black-mt3uk-tee-red-underline-super-soft'] === 3, 'the public sales answer carries the real count');

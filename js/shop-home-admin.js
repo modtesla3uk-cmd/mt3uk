@@ -31,7 +31,7 @@
   }
   function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); }
 
-  // The products an offer can take: the Shopify catalogue (with its prices), from the public Shop feed.
+  // The products an offer can take: the shop's products (with their prices), from the public Shop feed.
   function loadCatalogue() {
     return fetch(API + '/shop-products', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { catalogue = (d && d.products) || []; }).catch(function () { catalogue = []; });
@@ -60,14 +60,13 @@
     document.getElementById('shop-o-start').value = offer.start || '';
     document.getElementById('shop-o-end').value = offer.end || '';
     document.getElementById('shop-o-text').value = offer.text || '';
-    document.getElementById('shop-o-code').value = offer.code || '';
     document.getElementById('shop-placeholder').value = (home && home.placeholder) || '';
     document.getElementById('shop-highlights').value = ((home && home.highlights) || []).join('\n');
     document.getElementById('shop-card-tag').value = (home && home.tag) || '';
     var picked = (offer.items || []).map(function (i) { return i.id; });
     itemsEl.innerHTML = catalogue.length ? catalogue.map(function (p) {
       return '<label class="iv-note" style="display:block"><input type="checkbox" class="shop-pick" value="' + esc(p.handle) + '"' + (picked.indexOf(p.handle) !== -1 ? ' checked' : '') + '> ' + esc(p.title) + (p.minPrice != null ? ' <span class="iv-sub">£' + esc(p.minPrice) + '</span>' : '') + '</label>';
-    }).join('') : '<p class="empty">No products on Shopify yet.</p>';
+    }).join('') : '<p class="empty">No products yet.</p>';
     var today = localToday();
     var live = !!offer.on && (!offer.start || today >= offer.start) && (!offer.end || today <= offer.end);
     countEl.textContent = live ? 'offer showing' : (offer.on ? 'offer not in its dates' : 'no offer');
@@ -106,12 +105,12 @@
     'model-3-brake-master-cylinder-bracket-for-rhd-models-only': 'brace'
   };
   // The figure each product shows now: the one typed in here, else the one in data/merch-sales.json (grey, as a placeholder).
-  function drawSold(typed, file) {
+  function drawSold(typed, file, real) {
     soldEl.innerHTML = catalogue.length ? '<table class="iv-table"><tbody>' + catalogue.map(function (p) {
       var value = typed[p.handle] !== undefined ? typed[p.handle] : '';
       var shownNow = SOLD_KEYS[p.handle] && file[SOLD_KEYS[p.handle]] !== undefined ? file[SOLD_KEYS[p.handle]] : '';
       return '<tr><td>' + esc(p.title) + '</td><td><input type="number" min="0" step="1" class="shop-sold" data-handle="' + esc(p.handle) +
-        '" value="' + esc(value) + '" placeholder="' + esc(shownNow) + '" aria-label="Units sold: ' + esc(p.title) + '" style="width:6em"></td></tr>';
+        '" value="' + esc(value) + '" placeholder="' + esc(shownNow) + '" aria-label="Sold before the new shop: ' + esc(p.title) + '" style="width:6em"></td><td>+ ' + esc((real && real[p.handle]) || 0) + ' real orders</td></tr>';
     }).join('') + '</tbody></table>' : '<p class="empty">No products yet.</p>';
   }
   function loadSold() {
@@ -120,7 +119,7 @@
     var fileReq = fetch('data/merch-sales.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     Promise.all([typedReq, fileReq]).then(function (out) {
-      drawSold((out[0] && out[0].byHandle) || {}, out[1] || {});
+      drawSold((out[0] && out[0].byHandle) || {}, out[1] || {}, (out[0] && out[0].real) || {});
     });
   }
   function saveSold() {
@@ -225,7 +224,7 @@
 
   document.getElementById('shop-save').addEventListener('click', function () {
     var picked = Array.prototype.map.call(itemsEl.querySelectorAll('.shop-pick:checked'), function (c) { return c.value; });
-    // An item is a Shopify product: its handle is the id, its price is looked up on the site, the discount code is shown with the offer.
+    // An item is a shop product: its handle is the id and its price is looked up on the site.
     // Its link is empty, so it goes to the item on the Shop page (the homepage works out where).
     var items = catalogue.filter(function (p) { return picked.indexOf(p.handle) !== -1; }).map(function (p) { return { id: p.handle, name: p.title, url: '' }; });
     var offer = {
@@ -235,7 +234,6 @@
       start: document.getElementById('shop-o-start').value,
       end: document.getElementById('shop-o-end').value,
       text: document.getElementById('shop-o-text').value.trim(),
-      code: document.getElementById('shop-o-code').value.trim().toUpperCase(),
       items: items
     };
     if (offer.on && (!offer.heading || !offer.items.length)) { note('An offer needs a heading and at least one item.', 'error'); return; }

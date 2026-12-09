@@ -130,6 +130,20 @@
     ] },
 
     // ---------------------------------------------------------------- admin.html and track-admin.html: sharing
+    'shop-orders-wrap': { t: 'Shop orders', p: 'Every paid order from the Shop, newest first, with what to post and where.', i: [
+      ['To post and Completed', 'A new order is To post and is counted on the bell. Switch Posted on once it is sent: the buyer is emailed once and the order shows as Completed.'],
+      ['Details', 'Opens the full address, what was paid for line by line, postage, total paid, dates and the Stripe session.'],
+      ['Archive and Delete', 'Archive tucks an order away (Restore brings it back). Delete removes it for good.'],
+      ['Test orders', 'Orders made with a Stripe test key carry a Test pill. Delete all test orders clears them together.'],
+    ] },
+    'shop-products-wrap': { t: 'Shop products', p: 'Change a product\'s name, price and photos.', i: [
+      ['Price', 'One price applies to every size, unless the sizes are priced differently, when each size has its own box.'],
+      ['Photos', 'Add a photo, remove one, or make another the main photo (the first one, shown on the card). A product keeps 1 to 8 photos.'],
+      ['Save changes', 'Saves that product. The shop shows it within a couple of minutes, and checkout charges the new price.'],
+    ] },
+    'shop-stock-wrap': { t: 'Shop stock', p: 'Mark a size or a whole product sold out, so it cannot be bought.', i: [
+      ['In stock and Sold out', 'Each size has a button. Press it to switch that size, or use Mark all for the whole product.'],
+    ] },
     'shop-cards-wrap': { t: 'Offers card and Shop card', p: 'The Offers card and the Shop card on the homepage, and the list of products an offer can pick.', i: [
       ['Shop list', 'Every product an offer can pick. Add products here as they are added to the Shop.'],
       ['Offer', 'Shows the offer on the Offers card while it is switched on and today is between its start and end dates. Each item can show its reduced price from the percentage.'],

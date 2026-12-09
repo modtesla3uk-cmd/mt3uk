@@ -232,3 +232,20 @@ def test_the_stripe_buy_sheet_is_on_for_everyone_and_the_shopify_links_are_gone(
     page.locator(".buy-country-btn[data-country='GB']").click()
     expect(page.locator("#buy-summary")).to_contain_text("£27.98")
     expect(page.locator("#buy-pay")).to_be_enabled()
+
+
+def test_a_product_with_more_photos_shows_thumbnails_that_swap_the_main_photo(page):
+    products = json.loads(json.dumps(FAKE_PRODUCTS))
+    products["products"][0]["images"] = ["https://example.com/front.jpg", "https://example.com/back.jpg"]
+    page.route(SHOP_ENDPOINT_PATTERN, lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(products)))
+    page.goto("/shop.html")
+    card = page.locator("#shop-live-products .shop-live-card").first
+    thumbs = card.locator(".shop-thumb")
+    expect(thumbs).to_have_count(2)
+    expect(card.locator(".shop-preview-trigger img")).to_have_attribute("src", "https://example.com/front.jpg")
+    thumbs.nth(1).click()
+    expect(card.locator(".shop-preview-trigger img")).to_have_attribute("src", "https://example.com/back.jpg")
+    expect(thumbs.nth(1)).to_have_attribute("aria-pressed", "true")
+    expect(thumbs.nth(0)).to_have_attribute("aria-pressed", "false")
+    # A product with a single photo has no thumbnail row.
+    expect(page.locator("#shop-live-products .shop-live-card").nth(1).locator(".shop-thumbs")).to_have_count(0)

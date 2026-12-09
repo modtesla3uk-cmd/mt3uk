@@ -17,7 +17,6 @@ const REVIEW_PRODUCTS = ['tee', 'tee-yellow', 'stickers', 'brace', 'pads-street'
 const REVIEW_PHOTOS_PATH = 'images/reviews';
 const MAX_REVIEW_PHOTOS = 3;
 const MAX_REVIEW_PHOTO_BYTES = 5 * 1024 * 1024;
-const SHOPIFY_PRODUCTS_URL = 'https://mt3uk.myshopify.com/products.json?limit=250';
 const SHOP_PRODUCTS_CACHE_SECONDS = 60 * 2;
 // A real address on a domain that receives mail (Cloudflare Email Routing
 // forwards hello@mt3uk.com to the MT3UK Gmail), so replies arrive and
@@ -335,12 +334,17 @@ function getClientIp(request) {
 }
 
 // The shop's products live in data/shop-catalogue.json on the site (edited in the repo), with the admin's sold-out switches on top
-// (KV 'shop-stock', { variantId: false } for a size that is sold out; read with get()). The shape is the one Shopify used, so the callers did not change.
+// (KV 'shop-stock', { variantId: false } for a size that is sold out; read with get()). The shape is the one the old Shopify feed had, so the callers did not change.
 var SHOP_STOCK_KEY = 'shop-stock';
+var SHOP_CATALOGUE_KEY = 'shop-catalogue';
 async function loadShopCatalogue(env) {
-  var res = await fetch(MY_BUILDS_SITE_URL + '/data/shop-catalogue.json', { cf: { cacheTtl: 120, cacheEverything: true } });
-  if (!res.ok) throw new Error('Could not read the shop catalogue');
-  var data = await res.json();
+  // The admin's edits (prices, names, photos) are kept in KV as the whole list; until the first save the file is used.
+  var data = env ? await getJsonKey(env, SHOP_CATALOGUE_KEY, null) : null;
+  if (!data || !Array.isArray(data.products)) {
+    var res = await fetch(MY_BUILDS_SITE_URL + '/data/shop-catalogue.json', { cf: { cacheTtl: 120, cacheEverything: true } });
+    if (!res.ok) throw new Error('Could not read the shop catalogue');
+    data = await res.json();
+  }
   var stock = env ? await getJsonKey(env, SHOP_STOCK_KEY, {}) : {};
   return (data.products || []).map(function (p) {
     return {
@@ -10435,15 +10439,13 @@ function cleanShopOffer(o) {
     heading: String(o.heading || '').trim().slice(0, 80),
     percent: Math.max(0, Math.min(100, parseInt(o.percent, 10) || 0)),
     text: String(o.text || '').trim().slice(0, 240),
-    // The discount code is applied at checkout on Shopify; the site only shows it.
-    code: String(o.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 40),
     start: shopDate(o.start),
     end: shopDate(o.end),
     items: items
   };
 }
-// The price of each Shopify product, from the same catalogue the Shop reads (shown on the homepage offer): '£125', '£29.99'.
-async function shopifyPrices(env) {
+// The price of each product, from the same catalogue the Shop reads (shown on the homepage offer): '£125', '£29.99'.
+async function shopPrices(env) {
   try {
     var out = {};
     (await loadShopCatalogue(env)).forEach(function (p) {
@@ -10607,8 +10609,11 @@ async function handleSiteThemeAdmin(request, env) {
 // data/merch-sales.json for its key instead, as before.
 var SHOP_SALES_KEY = 'shop-sales-manual';
 
+// Units sold on real orders (never test ones), one counter per product, added to when an order is paid (kept when an order is deleted).
+// The shop shows the typed-in figure (what sold before the new shop) plus these.
+var SHOP_SOLD_KEY = 'shop-sold';
 async function handleShopSales(env) {
-  var res = json({ success: true, byHandle: await getJsonKey(env, SHOP_SALES_KEY, {}) });
+  var res = json({ success: true, byHandle: await getJsonKey(env, SHOP_SALES_KEY, {}), real: await getJsonKey(env, SHOP_SOLD_KEY, {}) });
   res.headers.set('Cache-Control', 'public, max-age=120');
   return res;
 }
@@ -10616,7 +10621,7 @@ async function handleShopSales(env) {
 // GET or POST /shop/sales/admin?key=...: the units sold per product. A blank figure is left out, so the file's applies.
 async function handleShopSalesAdmin(request, env) {
   if (!eventsAdminAuthorised(request, env)) return json({ success: false, message: 'Unauthorised' }, 401);
-  if (request.method === 'GET') return json({ success: true, byHandle: await getJsonKey(env, SHOP_SALES_KEY, {}) });
+  if (request.method === 'GET') return json({ success: true, byHandle: await getJsonKey(env, SHOP_SALES_KEY, {}), real: await getJsonKey(env, SHOP_SOLD_KEY, {}) });
   var body;
   try { body = await request.json(); } catch (e) { return json({ success: false, message: 'Invalid request body' }, 400); }
   var src = body && body.byHandle && typeof body.byHandle === 'object' ? body.byHandle : {};
@@ -10630,7 +10635,7 @@ async function handleShopSalesAdmin(request, env) {
 }
 
 // ---------- Shop checkout with Stripe (POST /shop/checkout) ----------
-// The cart is priced here, from the Shopify catalogue, the discount per product and the weights below. The buyer picks a
+// The cart is priced here, from the shop catalogue, the discount per product and the weights below. The buyer picks a
 // country first, so the shipping charge is known before Stripe Checkout opens: UK (£4.99, free from £78.98) or Ireland
 // (by package weight: £12.00 up to 0.85 lb, £17.00 up to 30 lb). Stripe takes the card. The secret key is the worker secret
 // STRIPE_SECRET_KEY, never sent to the page. Weights are assumptions until weighed (see the Shop panel).
@@ -10816,6 +10821,11 @@ async function handleStripeWebhook(request, env) {
   };
   orders.unshift(order);
   await env.VOTES.put(SHOP_ORDERS_KEY, JSON.stringify(orders.slice(0, 300)));
+  if (String(s.id).indexOf('cs_test_') !== 0) {
+    var sold = await getJsonKey(env, SHOP_SOLD_KEY, {});
+    order.lines.forEach(function (l) { if (l.handle) sold[l.handle] = (Number(sold[l.handle]) || 0) + (Number(l.qty) || 0); });
+    await env.VOTES.put(SHOP_SOLD_KEY, JSON.stringify(sold));
+  }
   var text = shopOrderText(order);
   try {
     await sendAdminEmail(env, rawEmail(MY_BUILDS_FROM_EMAIL, SUBSCRIBERS_DIGEST_EMAIL, 'New shop order ' + order.ref + ' ' + shopMoney(order.total), text + '\n\nOpen the order list on admin.html (Shop).'), 'New shop order ' + order.ref, '/admin.html#shop-orders');
@@ -10829,6 +10839,59 @@ async function handleStripeWebhook(request, env) {
 }
 // GET /shop/orders/admin lists the orders; POST { id, sent } marks one as posted (or not) and emails the buyer the first time,
 // { id, archived } files it away or brings it back, { id, delete: true } removes it, { deleteTests: true } removes every test order. Admin key.
+// GET /shop/catalogue/admin lists the products; POST { handle, title, prices: { <variantId>: '24.99' }, images: [address, ...] } saves one
+// (the first save copies the file's list into KV, so the file stays the starting point). POST /shop/catalogue/admin/image?handle= uploads a photo.
+function shopImageOk(u) {
+  return typeof u === 'string' && (u.indexOf(GALLERY_PUBLIC_BASE_URL + '/shop/') === 0 || u.indexOf(MY_BUILDS_SITE_URL + '/images/shop/') === 0 || /^images\/shop\/[A-Za-z0-9._-]+$/.test(u));
+}
+async function handleShopCatalogueAdmin(request, env) {
+  if (!eventsAdminAuthorised(request, env)) return json({ success: false, message: 'Unauthorised' }, 401);
+  var urlObj = new URL(request.url);
+  if (urlObj.pathname === '/shop/catalogue/admin/image' && request.method === 'POST') {
+    var handle = urlObj.searchParams.get('handle') || '';
+    var known = (await loadShopCatalogue(env)).some(function (p) { return p.handle === handle; });
+    if (!known) return json({ success: false, message: 'No such product' }, 404);
+    var bytes = new Uint8Array(await request.arrayBuffer());
+    if (!bytes.length) return json({ success: false, message: 'No image received' }, 400);
+    if (bytes.length > EVENT_IMAGE_MAX_BYTES) return json({ success: false, message: 'That image is over 6MB, please use a smaller one' }, 400);
+    var type = '', ext = '';
+    if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) { type = 'image/jpeg'; ext = 'jpg'; }
+    else if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) { type = 'image/png'; ext = 'png'; }
+    else if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) { type = 'image/webp'; ext = 'webp'; }
+    if (!type) return json({ success: false, message: 'Images need to be JPEG, PNG or WebP' }, 400);
+    var name = 'shop/' + handle + '/' + randomToken().slice(0, 16) + '.' + ext;
+    await env.GALLERY_BUCKET.put(name, bytes, { httpMetadata: { contentType: type, cacheControl: 'public, max-age=31536000, immutable' } });
+    return json({ success: true, url: GALLERY_PUBLIC_BASE_URL + '/' + name });
+  }
+  if (request.method === 'GET') return json({ success: true, products: await loadShopCatalogue(env) });
+  var body;
+  try { body = await request.json(); } catch (e) { return json({ success: false, message: 'Invalid request body' }, 400); }
+  var stored = await getJsonKey(env, SHOP_CATALOGUE_KEY, null);
+  var list = stored && Array.isArray(stored.products) ? stored.products : (await loadShopCatalogue(null));
+  var prod = list.filter(function (p) { return p.handle === (body && body.handle); })[0];
+  if (!prod) return json({ success: false, message: 'No such product' }, 404);
+  if ('title' in body) {
+    var title = String(body.title || '').trim().slice(0, 120);
+    if (title.length < 3) return json({ success: false, message: 'Give the product a name' }, 400);
+    prod.title = title;
+  }
+  if (body.prices && typeof body.prices === 'object') {
+    for (var i = 0; i < prod.variants.length; i++) {
+      var v = prod.variants[i];
+      if (!(String(v.id) in body.prices)) continue;
+      var n = Number(body.prices[String(v.id)]);
+      if (!(n >= 0.5 && n <= 5000)) return json({ success: false, message: 'Prices must be between 50p and 5,000 pounds' }, 400);
+      v.price = n.toFixed(2);
+    }
+  }
+  if ('images' in body) {
+    var imgs = Array.isArray(body.images) ? body.images : [];
+    if (!imgs.length || imgs.length > 8 || !imgs.every(shopImageOk)) return json({ success: false, message: 'A product needs 1 to 8 photos' }, 400);
+    prod.images = imgs;
+  }
+  await env.VOTES.put(SHOP_CATALOGUE_KEY, JSON.stringify({ products: list }));
+  return json({ success: true, products: await loadShopCatalogue(env) });
+}
 // GET /shop/stock/admin lists every product with each size's in-stock state; POST { variantId, available } or { handle, available } switches a size (or a whole product) sold out or back.
 async function handleShopStockAdmin(request, env) {
   if (!eventsAdminAuthorised(request, env)) return json({ success: false, message: 'Unauthorised' }, 401);
@@ -10917,8 +10980,8 @@ async function handleShopHomePublic(env) {
   var live = home.offer && home.offer.on ? home.offer : null;
   var offer = null;
   if (live) {
-    // Each item's price is the Shopify price now, not one typed in.
-    var prices = await shopifyPrices(env);
+    // Each item's price is the shop's price now, not one typed in.
+    var prices = await shopPrices(env);
     offer = {
       heading: live.heading, percent: live.percent, text: live.text, code: live.code || '', start: live.start, end: live.end,
       items: (live.items || []).map(function (it) { return { id: it.id, name: it.name, url: it.url, price: prices[it.id] || '' }; })
@@ -14365,6 +14428,7 @@ export default {
     if (url.pathname === '/shop/checkout' && request.method === 'POST') return handleShopCheckout(request, env);
     if (url.pathname === '/shop/quote' && request.method === 'POST') return handleShopQuote(request, env);;
     if (url.pathname === '/shop/stripe-webhook' && request.method === 'POST') return handleStripeWebhook(request, env);
+    if ((url.pathname === '/shop/catalogue/admin' || url.pathname === '/shop/catalogue/admin/image') && (request.method === 'GET' || request.method === 'POST')) return handleShopCatalogueAdmin(request, env);
     if (url.pathname === '/shop/stock/admin' && (request.method === 'GET' || request.method === 'POST')) return handleShopStockAdmin(request, env);
     if (url.pathname === '/shop/orders/admin' && (request.method === 'GET' || request.method === 'POST')) return handleShopOrdersAdmin(request, env);
     if (url.pathname === '/shop/home' && request.method === 'GET') return handleShopHomePublic(env);

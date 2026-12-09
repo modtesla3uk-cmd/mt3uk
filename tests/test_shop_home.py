@@ -88,7 +88,6 @@ def test_admin_shop_panel_lists_products_and_saves_the_offer_with_its_items(page
     page.fill("#shop-o-text", "20% off selected parts this month.")
     expect(page.locator("#shop-o-items")).to_contain_text("Tesla Model 3 Brake Master Cylinder Bracket")
     page.locator("#shop-o-items .shop-pick[value='model-3-brake-master-cylinder-bracket-for-rhd-models-only']").check()
-    page.fill("#shop-o-code", "mt3ukmc40")
     page.fill("#shop-highlights", "Tees, hoodies and stickers\nTevo parts for Model 3 and Y")
     page.fill("#shop-card-tag", "20% off Tevo parts until 31 Oct")
     page.locator("#shop-save").click()
@@ -96,7 +95,8 @@ def test_admin_shop_panel_lists_products_and_saves_the_offer_with_its_items(page
     home = saved[-1]["home"]
     assert home["offer"]["on"] is True and home["offer"]["percent"] == 20
     assert home["offer"]["items"] == [{"id": "model-3-brake-master-cylinder-bracket-for-rhd-models-only", "name": "Tesla Model 3 Brake Master Cylinder Bracket", "url": ""}]
-    assert home["offer"]["code"] == "MT3UKMC40"
+    assert "code" not in home["offer"]
+    expect(page.locator("#shop-o-code")).to_have_count(0)
     assert home["highlights"] == ["Tees, hoodies and stickers", "Tevo parts for Model 3 and Y"]
     assert home["tag"] == "20% off Tevo parts until 31 Oct"
 
@@ -424,18 +424,15 @@ BRACE_PRODUCT = {"handle": "model-3-brake-master-cylinder-bracket-for-rhd-models
                  "images": [], "minPrice": 125, "available": True}
 
 
-def test_the_shop_brace_shows_the_discount_code_in_place_of_limited_stock_while_the_offer_has_one(page):
+def test_the_shop_brace_never_asks_for_a_discount_code_the_checkout_cannot_take(page):
     offer = {"on": True, "heading": "Autumn offers", "percent": 40, "text": "", "code": "MT3UKMC40", "start": "2026-10-01", "end": "2026-12-31",
              "items": [{"id": BRACE_PRODUCT["handle"], "name": BRACE_PRODUCT["title"], "url": BRACE_PRODUCT["url"], "price": "£125"}]}
     page.add_init_script("try{localStorage.setItem('mt3ukIntroSeen','1');localStorage.setItem('mt3uk-intro','seen');}catch(e){}")
     page.route("**/shop-products**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "products": [BRACE_PRODUCT]}), headers=CORS))
     page.route("**/shop/home", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "highlights": [], "offer": offer}), headers=CORS))
     page.goto("/shop.html")
-    expect(page.locator("#brace .tee-offer-banner")).to_contain_text("Use code MT3UKMC40 at checkout")
-    page.unroute("**/shop/home")
-    page.route("**/shop/home", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "highlights": [], "offer": None}), headers=CORS))
-    page.goto("/shop.html")
     expect(page.locator("#brace .tee-offer-banner")).to_contain_text("Limited stock at this price")
+    expect(page.locator("#brace")).not_to_contain_text("Use code")
 
 
 def test_an_offer_item_links_to_its_place_on_the_shop_page_not_to_shopify(page):
@@ -484,103 +481,3 @@ def test_an_offer_item_saved_with_a_shopify_address_still_links_to_the_shop_page
     page.set_viewport_size({"width": 1280, "height": 900})
     page.goto("/index.html")
     assert page.locator("#hp-shop-cards .hp-offer-card a").get_attribute("href") == "shop.html#brace"
-
-
-def test_the_order_link_for_an_offer_item_goes_through_the_discount_code_to_the_product(page):
-    offer = {"on": True, "heading": "Autumn Offers", "percent": 40, "text": "", "code": "MT3UKMC40", "start": "2026-10-01", "end": "2026-12-31",
-             "items": [{"id": BRACE_PRODUCT["handle"], "name": BRACE_PRODUCT["title"], "url": "", "price": "£125"}]}
-    page.add_init_script("try{localStorage.setItem('mt3ukIntroSeen','1');localStorage.setItem('mt3uk-intro','seen');}catch(e){}")
-    page.route("**/shop-products**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "products": [BRACE_PRODUCT]}), headers=CORS))
-    page.route("**/shop/home", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "highlights": [], "offer": offer}), headers=CORS))
-    page.goto("/shop.html")
-    href = page.locator("#brace a.tee-shop-btn").get_attribute("href")
-    assert href.startswith("https://mt3uk.myshopify.com/discount/MT3UKMC40?redirect=")
-    assert "%2Fproducts%2Fmodel-3-brake-master-cylinder-bracket-for-rhd-models-only" in href
-    assert "utm_campaign%3Dbrace_order" in href
-
-
-def test_admin_rebuilds_the_homepage_card_pictures_from_the_sharing_panel(page):
-    asked = []
-    open_admin(page, "admin.html")
-    page.route("**/home/cards/rebuild**", lambda r: (asked.append(r.request.method), r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "requestedAt": "2026-10-18T10:00:00Z"}), headers=CORS)))
-    page.locator("#card-share-wrap summary").click()
-    page.locator("#card-share-rebuild").click()
-    expect(page.locator("#card-share-status")).to_contain_text("Started")
-    assert asked == ["POST"]
-
-
-def test_an_offer_line_shows_beside_the_shop_pill_on_the_homepage_card(page):
-    """The Shop card's top row holds the Shop pill and, when one is set in the Shop panel, an offer line beside it."""
-    page.add_init_script("try{localStorage.setItem('mt3ukIntroSeen','1');localStorage.setItem('mt3uk-intro','seen');}catch(e){}")
-    page.route("**/shop/home", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(dict(OFFER, tag="20% off until 31 Oct")), headers=CORS))
-    page.set_viewport_size({"width": 1280, "height": 900})
-    page.route("**/home/layout", no_saved_layout)
-    page.goto("/index.html")
-    expect(page.locator(".hp-shop-card .hp-card-top .hp-card-tag")).to_have_text("Shop")
-    expect(page.locator(".hp-shop-card .hp-card-top .hp-card-offer")).to_have_text("20% off until 31 Oct")
-    # Without an offer line the pill stands alone.
-    page.unroute("**/shop/home")
-    page.route("**/shop/home", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(OFFER), headers=CORS))
-    page.reload()
-    expect(page.locator(".hp-shop-card .hp-card-tag")).to_have_text("Shop")
-    expect(page.locator(".hp-shop-card .hp-card-offer")).to_have_count(0)
-
-
-def test_admin_shop_panel_types_in_the_units_sold_for_each_product(page):
-    """Each product's units sold are typed on the Shop panel and saved with the admin key; a product left blank is not sent."""
-    sold_posts = []
-    products = [{"id": "model-3-brake-master-cylinder-bracket-for-rhd-models-only", "name": "Tesla Model 3 Brake Master Cylinder Bracket", "url": "", "line": ""}]
-
-    def home_admin(route):
-        route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "products": products, "home": {}}), headers=CORS)
-
-    def sold(route):
-        if route.request.method == "POST":
-            body = json.loads(route.request.post_data)
-            sold_posts.append(body)
-            route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "byHandle": body["byHandle"]}), headers=CORS)
-            return
-        route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "byHandle": {"model-3-brake-master-cylinder-bracket-for-rhd-models-only": 2}}), headers=CORS)
-
-    open_admin(page, "admin.html")
-    page.route("**/shop/home/admin**", home_admin)
-    page.route("**/shop/sales/admin**", sold)
-    page.route("**/shop-products**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "products": CATALOGUE}), headers=CORS))
-    page.locator("#shop-cards-wrap summary").click()
-    expect(page.locator("#shop-sold-list")).to_contain_text("Tesla Model 3 Brake Master Cylinder Bracket")
-    field = page.locator(".shop-sold[data-handle='model-3-brake-master-cylinder-bracket-for-rhd-models-only']")
-    expect(field).to_have_value("2")
-    field.fill("3")
-    page.locator("#shop-sold-save").click()
-    expect(page.locator("#shop-sold-note")).to_contain_text("Saved")
-    assert sold_posts[-1]["byHandle"] == {"model-3-brake-master-cylinder-bracket-for-rhd-models-only": 3}, sold_posts
-
-
-def test_admin_shop_panel_sets_the_discount_for_each_product(page):
-    """Each product's discount is typed on the Shop panel and saved with the admin key; a blank box is not sent."""
-    disc_posts = []
-    products = [{"id": "mt3uk-fire-red-hoodie-yellow-line", "name": "MT3UK Fire Red Hoodie", "url": "", "line": ""}]
-    catalogue = [{"handle": "mt3uk-fire-red-hoodie-yellow-line", "title": "MT3UK Fire Red Hoodie", "minPrice": 29.99, "maxPrice": 29.99, "available": True, "images": [], "url": ""}]
-
-    def home_admin(route):
-        route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "products": products, "home": {}}), headers=CORS)
-
-    def discounts(route):
-        if route.request.method == "POST":
-            body = json.loads(route.request.post_data)
-            disc_posts.append(body)
-            route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "byHandle": body["byHandle"]}), headers=CORS)
-            return
-        route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "byHandle": {}}), headers=CORS)
-
-    open_admin(page, "admin.html")
-    page.route("**/shop/home/admin**", home_admin)
-    page.route("**/shop/sales/admin**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "byHandle": {}}), headers=CORS))
-    page.route("**/shop/discounts/admin**", discounts)
-    page.route("**/shop-products**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "products": catalogue}), headers=CORS))
-    page.locator("#shop-cards-wrap summary").click()
-    expect(page.locator("#shop-disc-list")).to_contain_text("MT3UK Fire Red Hoodie")
-    page.locator(".shop-disc[data-handle='mt3uk-fire-red-hoodie-yellow-line']").fill("20")
-    page.locator("#shop-disc-save").click()
-    expect(page.locator("#shop-disc-note")).to_contain_text("Saved")
-    assert disc_posts[-1]["byHandle"] == {"mt3uk-fire-red-hoodie-yellow-line": 20}, disc_posts

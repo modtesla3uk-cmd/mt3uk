@@ -770,3 +770,16 @@ h3.sub-head[id], .tk-fold { scroll-margin-top: calc(var(--nav-h, 64px) + 70px); 
 .so-table td:nth-child(2) { color: #5b6678; padding: 4px 12px; white-space: nowrap; }
 .so-table .so-sum td { font-weight: 700; border-bottom: 0; }
 .so-meta { color: #5b6678; font-size: 0.82rem !important; overflow-wrap: anywhere; }
+
+/* Shop products panel (js/shop-products-admin.js). */
+.sp-card { display: grid; gap: 12px; }
+.sp-field { display: grid; gap: 4px; font-size: 0.85rem; color: #5b6678; }
+.sp-field input { min-height: 44px; padding: 0 12px; border: 1px solid #cfd5df; border-radius: 8px; font: inherit; color: #16233d; background: #fff; max-width: 420px; }
+.sp-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sp-photos { display: flex; flex-wrap: wrap; gap: 12px; }
+.sp-photo { margin: 0; width: 132px; display: grid; gap: 6px; }
+.sp-photo img { width: 132px; height: 132px; object-fit: cover; border-radius: 10px; border: 1px solid #cfd5df; background: #f4f5f8; }
+.sp-photo figcaption { display: grid; gap: 4px; font-size: 0.8rem; color: #5b6678; }
+.sp-photo figcaption .so-btn { min-height: 36px; font-size: 0.8rem; padding: 0 8px; }
+.sp-add { cursor: pointer; display: inline-flex; align-items: center; }
+.sp-save { background: #16233d; color: #fff; border-color: #16233d; }

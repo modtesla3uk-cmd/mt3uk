@@ -448,6 +448,11 @@
     padding-top: 36px;
   }
   .shop-live-card .shop-preview-hint { margin: 0 0 8px; }
+  .shop-thumbs { display: flex; gap: 8px; margin: 10px 0 14px; flex-wrap: wrap; }
+  .shop-thumb { width: 56px; height: 56px; padding: 2px; border: 2px solid var(--hairline-strong, #cfd5df); border-radius: 10px; background: #fff; cursor: pointer; display: grid; place-items: center; }
+  .shop-thumb img { max-width: 100%; max-height: 100%; object-fit: cover; border-radius: 6px; }
+  .shop-thumb[aria-pressed="true"] { border-color: var(--orange, #e8542a); }
+  .shop-thumb:focus-visible { outline: 2px solid var(--orange, #e8542a); outline-offset: 2px; }
   .shop-live-card .shop-preview-trigger {
     height: 220px;
     padding: 0;
@@ -1414,26 +1419,13 @@
     (function () {
       var SHOP_ENDPOINT = 'https://late-darkness-ebc8.modtesla3uk.workers.dev/shop-products';
       var BRACE_HANDLE = 'model-3-brake-master-cylinder-bracket-for-rhd-models-only';
-      // The discount code of the live offer, by Shopify handle: shown on the item in the Shop (applied at checkout on Shopify).
-      var offerCodes = {};
-      // The live offer's discount percentage, by Shopify handle: the pill and the reduced price come from this.
+      // The live offer's discount percentage, by product handle: the pill and the reduced price come from this.
       var offerPercents = {};
       var HOME_ENDPOINT = SHOP_ENDPOINT.replace('/shop-products', '/shop/home');
       var SALES_ENDPOINT = SHOP_ENDPOINT.replace('/shop-products', '/shop/sales');
-  // The Buy button (Stripe checkout) is on for everyone: the shop no longer uses Shopify.
-  var BUY_TEST = true;
   var buyable = {};
       window.mt3ukBuyable = buyable;
       var DISCOUNTS_ENDPOINT = SHOP_ENDPOINT.replace('/shop-products', '/shop/discounts');
-      // The Order link. With a discount code on the offer, the link goes through Shopify's discount address, which applies the
-      // code and then sends the shopper to the product, so the code is already in the basket at checkout.
-      function orderUrl(p, campaign) {
-        var utm = 'utm_source=mt3uk_shop&utm_medium=internal&utm_campaign=' + campaign;
-        var code = offerCodes[p.handle];
-        if (!code || !p.handle || !p.url) return p.url + '?' + utm;
-        var shop = p.url.split('/products/')[0];
-        return shop + '/discount/' + encodeURIComponent(code) + '?redirect=' + encodeURIComponent('/products/' + p.handle + '?' + utm);
-      }
       var MANUAL_PRODUCT_KEYS = {
         'black-mt3uk-tee-red-underline-super-soft': 'tee',
         'black-mt3uk-tee-yellow-underline': 'tee-yellow',
@@ -1498,7 +1490,6 @@
         if (!partsHost) return;
         var img = p.images && p.images[0] ? p.images[0] : '';
         var img2 = p.images && p.images[1] ? p.images[1] : '';
-        var url = orderUrl(p, 'brace_order');
       buyable[BRACE_HANDLE] = p;
         var card = document.createElement('div');
         card.className = 'shop-card';
@@ -1513,7 +1504,7 @@
               (img2 ? '<div class="shop-preview-thumb" id="brace-trigger-2" tabindex="0"><img src="' + esc(img2) + '" alt="' + esc(p.title) + ' mounting hardware"></div>' : '') +
             '</div>'
             : '') +
-          '<div class="tee-offer-banner">&#9201; ' + (offerCodes[BRACE_HANDLE] ? 'Use code ' + esc(offerCodes[BRACE_HANDLE]) + ' at checkout' : 'Limited stock at this price') + '</div>' +
+          '<div class="tee-offer-banner">&#9201; ' + 'Limited stock at this price' + '</div>' +
           '<p class="tee-modal-lead">For Model 3 and Model 3 Highland</p>' +
           '<p class="tee-modal-lead">Improve braking with this brace that reduces flex!</p>' +
           '<button type="button" class="detail-toggle" aria-expanded="false" aria-controls="brace-detail-content">More detail</button>' +
@@ -1539,7 +1530,7 @@
           soldHtml(sales.brace) +
           '<div class="tee-offer-actions">' +
             '<span class="tag">' + (p.available ? 'Available now' : 'Sold out') + '</span>' +
-            (BUY_TEST ? '<button type="button" class="tee-shop-btn shop-buy" data-buy="' + esc(BRACE_HANDLE) + '">Buy</button>' : '<a class="tee-shop-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Order Here</a>') +
+            '<button type="button" class="tee-shop-btn shop-buy" data-buy="' + esc(BRACE_HANDLE) + '">Buy</button>' +
           '</div>';
         partsHost.appendChild(card);
 
@@ -1569,7 +1560,6 @@
 
         products.forEach(function (p) {
           var img = p.images && p.images[0] ? p.images[0] : '';
-          var url = orderUrl(p, 'live_merch');
           var key = MANUAL_PRODUCT_KEYS[p.handle];
           buyable[p.handle] = p;
           var card = document.createElement('div');
@@ -1581,17 +1571,26 @@
               '<p class="shop-preview-hint">Hold and pan to zoom</p>' +
               '<div class="shop-preview-trigger' + (key === 'stickers' ? ' shop-preview-dark' : '') + '" tabindex="0">' +
                 '<img src="' + esc(img) + '" alt="' + esc(p.title) + '" loading="lazy">' +
-              '</div>'
+              '</div>' +
+              // More photos (the back of a hoodie, a sticker in use): small pictures under the main one that swap it.
+              (p.images.length > 1 ? '<div class="shop-thumbs" role="group" aria-label="More photos of ' + esc(p.title) + '">' + p.images.map(function (u, i) {
+                return '<button type="button" class="shop-thumb" data-photo="' + esc(u) + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '" aria-label="Photo ' + (i + 1) + ' of ' + p.images.length + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>';
+              }).join('') + '</div>' : '')
               : '') +
             '<h3>' + esc(p.title) + '</h3>' +
             priceLine(p, offerPercents[p.handle]) +
-            soldHtml(p.handle in sales.byHandle ? sales.byHandle[p.handle] : (key ? sales[key] : 0)) +
+            soldHtml((p.handle in sales.byHandle ? sales.byHandle[p.handle] : (key ? sales[key] : 0) || 0) + (sales.real[p.handle] || 0)) +
             '<div class="tee-offer-actions">' +
               '<span class="tag">' + (p.available ? 'Available now' : 'Sold out') + '</span>' +
-              (offerCodes[p.handle] ? '<span class="tag">Use code ' + esc(offerCodes[p.handle]) + ' at checkout</span>' : '') +
-              (BUY_TEST ? '<button type="button" class="tee-shop-btn shop-buy" data-buy="' + esc(p.handle) + '">Buy</button>' : '<a class="tee-shop-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Shop now</a>') +
+              '<button type="button" class="tee-shop-btn shop-buy" data-buy="' + esc(p.handle) + '">Buy</button>' +
             '</div>';
           host.appendChild(card);
+          card.querySelectorAll('.shop-thumb').forEach(function (b) {
+            b.addEventListener('click', function () {
+              card.querySelector('.shop-preview-trigger img').src = b.getAttribute('data-photo');
+              card.querySelectorAll('.shop-thumb').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+            });
+          });
           if (img && window.mt3ukAttachPanZoom) {
             window.mt3ukAttachPanZoom(card.querySelector('.shop-preview-trigger'));
           }
@@ -1608,12 +1607,14 @@
       ]).then(function (results) {
         var data = results[0];
         var reviews = Array.isArray(results[1]) ? results[1] : [];
-        // The units sold: the figure typed in for each product on the admin's Shop panel, else the figure in data/merch-sales.json.
+        // The units sold: the figure typed in for each product on the admin's Shop panel (what sold before the new shop), else the figure in data/merch-sales.json, plus the real orders since.
         var sales = Object.assign({}, results[2] || {});
         var shopSales = results[4] && results[4].byHandle ? results[4].byHandle : null;
         if (shopSales) Object.keys(MANUAL_PRODUCT_KEYS).forEach(function (handle) { if (handle in shopSales) sales[MANUAL_PRODUCT_KEYS[handle]] = shopSales[handle]; });
         sales.byHandle = shopSales || {};
-        // The offer's code is shown only while the offer is in its dates (the same check as the homepage).
+        // Real orders on the new shop are added to that figure (counted by the worker when an order is paid, never a test order).
+        sales.real = results[4] && results[4].real ? results[4].real : {};
+        // The offer's items and percentage count only while the offer is in its dates (the same check as the homepage).
         var home = results[3] || {};
         var offer = home.offer;
         var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -1626,7 +1627,6 @@
         if (offer && (!offer.start || today >= offer.start) && (!offer.end || today <= offer.end)) {
           (offer.items || []).forEach(function (it) {
             if (offer.percent && !(it.id in offerPercents)) offerPercents[it.id] = offer.percent;
-            if (offer.code) offerCodes[it.id] = offer.code;
           });
         }
         if (data && data.success && Array.isArray(data.products)) {

@@ -10644,6 +10644,9 @@ var SHOP_WEIGHTS_LB = {
   'mt3uk-grey-hoodie-red-line': 1.5,
   'model-3-brake-master-cylinder-bracket-for-rhd-models-only': 0.45
 };
+// A basket of stickers alone goes as a letter: UK £2.50, Ireland £5. Anything else (clothing, the brace) keeps the rates below.
+var SHOP_LETTER_HANDLES = ['mt3uk-official-stickers-white-red-line-3-pack'];
+var SHIPPING_LETTER = { GB: { amount: 250, label: 'UK letter post, 3 to 5 business days' }, IE: { amount: 500, label: 'Ireland letter post, 5 to 8 business days' } };
 var SHIPPING = {
   GB: { standard: 499, freeOver: 7898, label: 'UK standard, 3 to 5 business days' },
   IE: { bands: [{ upTo: 0.85, amount: 1200 }, { upTo: 30, amount: 1700 }], label: 'Ireland, 5 to 8 business days' }
@@ -10685,7 +10688,9 @@ async function priceCart(env, items, country) {
     lines.push({ handle: item.handle, title: item.title + (item.variant && item.variant !== 'Default Title' ? ' (' + item.variant + ')' : ''), variantId: String(it.variantId), qty: qty, unit: unit, full: Math.round(item.price * 100), percent: pct });
   }
   var ship;
-  if (country === 'GB') {
+  if (lines.every(function (l) { return SHOP_LETTER_HANDLES.indexOf(l.handle) !== -1; })) {
+    ship = { amount: SHIPPING_LETTER[country].amount, label: SHIPPING_LETTER[country].label };
+  } else if (country === 'GB') {
     ship = subtotal >= SHIPPING.GB.freeOver ? 0 : SHIPPING.GB.standard;
     ship = { amount: ship, label: ship ? SHIPPING.GB.label : 'UK, free over £78.98' };
   } else {

@@ -180,3 +180,12 @@ ok(r.status === 400 && /sold out/.test(r.body.message || ''), 'a sold out size c
 st = await stockCall('POST', { handle: 'black-mt3uk-tee-red-underline-super-soft', available: true });
 r = await checkout({ country: 'GB', items: [{ variantId: 1001, qty: 1 }] });
 ok(r.status === 200, 'switching the product back on sells it again');
+
+// Stickers alone go as a letter: UK £2.50, Ireland £5. With clothing in the basket the usual rates apply.
+CATALOGUE.products[2].variants[0].available = true;
+r = await worker.fetch(new Request('https://worker.test/shop/quote', { method: 'POST', body: JSON.stringify({ country: 'GB', items: [{ variantId: 3001, qty: 1 }] }) }), env, ctx).then(async x => x.json());
+ok(r.summary && r.summary.shipping.amount === 250, 'stickers alone ship UK for £2.50');
+r = await worker.fetch(new Request('https://worker.test/shop/quote', { method: 'POST', body: JSON.stringify({ country: 'IE', items: [{ variantId: 3001, qty: 2 }] }) }), env, ctx).then(async x => x.json());
+ok(r.summary && r.summary.shipping.amount === 500, 'stickers alone ship to Ireland for £5');
+r = await worker.fetch(new Request('https://worker.test/shop/quote', { method: 'POST', body: JSON.stringify({ country: 'GB', items: [{ variantId: 3001, qty: 1 }, { variantId: 1001, qty: 1 }] }) }), env, ctx).then(async x => x.json());
+ok(r.summary && r.summary.shipping.amount === 499, 'stickers with a tee keep the usual £4.99');

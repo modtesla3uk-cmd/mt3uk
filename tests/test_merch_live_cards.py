@@ -219,3 +219,24 @@ def test_a_product_discount_wins_over_the_homepage_offer_percentage(page):
     page.goto("/shop.html")
     tee_card = page.locator("#shop-live-products .shop-live-card").first
     expect(tee_card.locator(".tee-offer-save")).to_have_text("Save 20%")
+
+
+def test_the_stripe_buy_sheet_is_only_on_while_the_shop_is_tried_out(page):
+    quote = {"success": True, "summary": {"lines": [{"title": "MT3UK Tee", "qty": 1, "unit": 2299}], "subtotal": 2299,
+                                          "shipping": {"amount": 499, "label": "UK standard"}, "total": 2798, "weight": 0.75}}
+    page.route("**/shop/quote", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(quote)))
+    with_sizes = json.loads(json.dumps(FAKE_PRODUCTS))
+    with_sizes["products"][0]["variants"] = [{"id": 1001, "title": "M", "price": "22.99", "available": True}]
+    page.route(SHOP_ENDPOINT_PATTERN, lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(with_sizes)))
+    page.goto("/shop.html")
+    card = page.locator("#shop-live-products .shop-live-card").first
+    expect(card.locator("a.tee-shop-btn")).to_have_count(1)
+    expect(card.locator("button.shop-buy")).to_have_count(0)
+    page.goto("/shop.html?buytest=1")
+    card = page.locator("#shop-live-products .shop-live-card").first
+    expect(card.locator("a.tee-shop-btn")).to_have_count(0)
+    card.locator("button.shop-buy").click()
+    expect(page.locator("#buy-back")).to_be_visible()
+    page.locator(".buy-country-btn[data-country='GB']").click()
+    expect(page.locator("#buy-summary")).to_contain_text("£27.98")
+    expect(page.locator("#buy-pay")).to_be_enabled()

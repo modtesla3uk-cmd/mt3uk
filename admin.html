@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/admin-page.css?v=20271063">
+<link rel="stylesheet" href="css/admin-page.css?v=20271065">
 <link rel="stylesheet" href="css/admin.css">
 <link rel="stylesheet" href="css/track-map.css">
 <style>
@@ -390,7 +390,7 @@
     <div class="group-head"><h2 id="grp-shop-h">Shop</h2><p>Paid orders, the Shop list, and the Offers card and Shop card on the homepage.</p></div>
     <details class="collapsible" id="shop-orders-wrap">
       <summary><h3 class="panel-title">Shop orders <span class="summary-count" id="shop-orders-count"></span></h3></summary>
-      <p class="iv-note">Every paid order from the Shop, newest first. Post it (or pass the clothing to SellShirts), then switch on Posted. The buyer is emailed that it is posted, and the order shows as Completed. Orders still to post are counted on the bell.</p>
+      <p class="iv-note">Every paid order from the Shop, newest first. Post it (or pass the clothing to SellShirts), then switch on Posted. The buyer is emailed that it is posted, and the order shows as Completed. Orders still to post are counted on the bell. Archive keeps a finished order out of the way (you can restore it); Delete removes it for good, and test orders made with Stripe's test card can be deleted together.</p>
       <p class="iv-note" id="shop-orders-note" role="status"></p>
       <div id="shop-orders-list"></div>
     </details>
@@ -1612,7 +1612,7 @@
           title: f.nickname + (f.page ? ' on ' + f.page.replace(/^https?:\/\/[^/]+/, '') : ''), sub: String(f.message || '').slice(0, 120) });
       });
       // Paid shop orders not yet passed on for posting, until ticked on the Shop orders panel.
-      (r[8] && r[8].orders ? r[8].orders : []).filter(function (o) { return !o.sent; }).forEach(function (o) {
+      (r[8] && r[8].orders ? r[8].orders : []).filter(function (o) { return !o.sent && !o.archived; }).forEach(function (o) {
         items.push({ id: 'shop-order:' + o.id, group: 'Shop orders to post', section: 'shop-orders', el: document.getElementById('shop-orders-wrap'), img: '',
           title: o.ref + ' ' + (o.name || o.email || ''), sub: o.lines.map(function (l) { return l.qty + ' x ' + l.title; }).join(', ').slice(0, 120) });
       });
@@ -2674,7 +2674,7 @@
 <script src="js/admin-section-tools.js?v=1" defer></script>
 <script src="js/admin-alerts.js?v=20261251" defer></script>
 <script src="js/shop-home-admin.js?v=11" defer></script>
-<script src="js/shop-orders-admin.js?v=3" defer></script>
+<script src="js/shop-orders-admin.js?v=6" defer></script>
 <script src="js/card-share-admin.js?v=1" defer></script>
 <script src="js/site-theme-admin.js?v=2" defer></script>
 <script src="js/admin-toast.js?v=1" defer></script>

@@ -3321,10 +3321,25 @@ def test_admin_shop_orders_panel_lists_orders_and_marks_one_passed_on(page):
     expect(cards.first).to_contain_text("£54.48")
     expect(cards.first.locator(".so-pill")).to_have_text("To post")
     expect(cards.nth(1).locator(".so-pill")).to_contain_text("Completed, posted")
+    # Details opens the whole order: the address line by line, what was paid line by line, and where it came from.
+    cards.first.locator("[data-details]").click()
+    detail = cards.first.locator(".so-detail")
+    expect(detail).to_contain_text("1 High Street")
+    expect(detail).to_contain_text("Leeds")
+    expect(detail).to_contain_text("£22.99 each")
+    expect(detail).to_contain_text("Total paid")
+    expect(detail).to_contain_text("£54.48")
+    expect(detail).to_contain_text("Stripe session cs_1")
+    expect(cards.first.locator("[data-details]")).to_have_text("Hide details")
     cards.first.locator("[data-sent]").click()
+    expect(cards.first.locator(".so-detail")).to_have_count(1)
+    cards.first.locator("[data-details]").click()
+    expect(cards.first.locator(".so-detail")).to_have_count(0)
     expect(page.locator("#shop-orders-count")).to_have_text("(0 to post of 2)")
     expect(page.locator("#shop-orders-note")).to_have_text("Marked as posted. The buyer has been emailed.")
     expect(page.locator(".so-order").filter(has_text="MT3-AAAA1111").locator(".so-pill")).to_contain_text("Completed")
+    # Switching Posted on does not move the card: it stays first until the list is loaded again.
+    expect(page.locator(".so-order").first).to_contain_text("MT3-AAAA1111")
     assert posted == [{"id": "cs_1", "sent": True}], posted
 
 
@@ -3341,3 +3356,49 @@ def test_the_bell_counts_shop_orders_not_yet_passed_on_and_opens_the_panel(page)
     expect(panel).not_to_contain_text("MT3-BBBB2222")
     panel.get_by_text("MT3-AAAA1111").click()
     expect(page.locator("#shop-orders-wrap")).to_have_attribute("open", "")
+
+
+def test_admin_shop_orders_can_be_archived_restored_and_deleted_and_test_orders_cleared_together(page):
+    cors = {"Access-Control-Allow-Origin": "*"}
+    orders = json.loads(json.dumps(SHOP_ORDERS))
+    orders[0]["id"] = "cs_test_real_looking_1"
+    orders.append(dict(json.loads(json.dumps(SHOP_ORDERS[1])), id="cs_live_9", ref="MT3-LIVE9999", sent=True))
+    posted = []
+
+    def orders_admin(route):
+        req = route.request
+        if req.method == "POST":
+            body = json.loads(req.post_data or "{}")
+            posted.append(body)
+            if body.get("deleteTests"):
+                before = len(orders)
+                orders[:] = [o for o in orders if not o["id"].startswith("cs_test_")]
+                route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "deleted": before - len(orders)}), headers=cors)
+                return
+            route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "deleted": 1, "order": {}}), headers=cors)
+            return
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "orders": orders}), headers=cors)
+
+    page.on("dialog", lambda d: d.accept())
+    open_admin(page, "admin.html")
+    page.route("**/shop/orders/admin**", orders_admin)
+    page.evaluate("document.dispatchEvent(new CustomEvent('mt3uk-admin-refresh'))")
+    page.locator("#shop-orders-wrap summary").click()
+    expect(page.locator(".so-order")).to_have_count(3)
+    first = page.locator(".so-order").filter(has_text="MT3-LIVE9999")
+    expect(page.locator(".so-order").first.locator(".so-pill.is-test")).to_have_text("Test")
+    # Archive moves a completed order into the Archived fold, and Restore brings it back.
+    first.locator("[data-archive='1']").click()
+    expect(page.locator(".so-filed summary")).to_have_text("Archived (1)")
+    page.locator(".so-filed summary").click()
+    page.locator(".so-filed [data-archive='0']").click()
+    expect(page.locator(".so-filed")).to_have_count(0)
+    # Delete one for good.
+    page.locator(".so-order").filter(has_text="MT3-LIVE9999").locator("[data-delete]").click()
+    expect(page.locator(".so-order")).to_have_count(2)
+    # Delete the test orders together; the live one would stay.
+    page.locator("[data-delete-tests]").click()
+    expect(page.locator(".so-order")).to_have_count(1)
+    assert {"deleteTests": True} in posted
+    assert {"id": "cs_live_9", "archived": True} in posted
+    assert {"id": "cs_live_9", "delete": True} in posted

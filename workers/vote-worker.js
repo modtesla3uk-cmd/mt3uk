@@ -10819,15 +10819,31 @@ async function handleStripeWebhook(request, env) {
   }
   return json({ success: true, ref: order.ref });
 }
-// GET /shop/orders/admin lists the orders; POST { id, sent } marks one as posted (or not) and emails the buyer the first time. Admin key.
+// GET /shop/orders/admin lists the orders; POST { id, sent } marks one as posted (or not) and emails the buyer the first time,
+// { id, archived } files it away or brings it back, { id, delete: true } removes it, { deleteTests: true } removes every test order. Admin key.
 async function handleShopOrdersAdmin(request, env) {
   if (!eventsAdminAuthorised(request, env)) return json({ success: false, message: 'Unauthorised' }, 401);
   var orders = await getJsonKey(env, SHOP_ORDERS_KEY, []);
   if (request.method === 'GET') return json({ success: true, orders: orders });
   var body;
   try { body = await request.json(); } catch (e) { return json({ success: false, message: 'Invalid request body' }, 400); }
+  // Test orders are the ones made with a Stripe test key: their session id starts cs_test_.
+  if (body && body.deleteTests) {
+    var kept = orders.filter(function (x) { return String(x.id).indexOf('cs_test_') !== 0; });
+    await env.VOTES.put(SHOP_ORDERS_KEY, JSON.stringify(kept));
+    return json({ success: true, deleted: orders.length - kept.length });
+  }
   var o = orders.filter(function (x) { return x.id === (body && body.id); })[0];
   if (!o) return json({ success: false, message: 'No such order' }, 404);
+  if (body.delete) {
+    await env.VOTES.put(SHOP_ORDERS_KEY, JSON.stringify(orders.filter(function (x) { return x !== o; })));
+    return json({ success: true, deleted: 1 });
+  }
+  if (body.archived !== undefined) {
+    o.archived = !!body.archived;
+    await env.VOTES.put(SHOP_ORDERS_KEY, JSON.stringify(orders));
+    return json({ success: true, order: o });
+  }
   o.sent = !!body.sent;
   o.sentAt = o.sent ? (o.sentAt || new Date().toISOString()) : '';
   // The buyer is emailed once, the first time the order is marked posted (ticking it off and on again sends nothing more).

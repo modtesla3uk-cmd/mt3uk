@@ -153,3 +153,18 @@ ok(pr.emailed && mails.length === 1 && pr.order.sentAt, 'marking an order posted
 await post(false);
 pr = await post(true);
 ok(!pr.emailed && mails.length === 1, 'switching it off and on again does not email the buyer twice');
+
+// ---- Archive, delete and clearing the test orders ----
+const adm = async (body) => (await worker.fetch(new Request('https://worker.test/shop/orders/admin?key=secret', { method: 'POST', body: JSON.stringify(body) }), wenv, ctx)).json();
+await hook(JSON.stringify({ type: 'checkout.session.completed', data: { object: { ...event.data.object, id: 'cs_live_REALORDER0000003' } } }));
+let a = await adm({ id: 'cs_live_REALORDER0000003', archived: true });
+ok(a.order.archived === true, 'an order can be archived');
+a = await adm({ id: 'cs_live_REALORDER0000003', archived: false });
+ok(a.order.archived === false, 'an archived order can be restored');
+a = await adm({ deleteTests: true });
+const left = JSON.parse(kv.get('shop-orders'));
+ok(a.deleted >= 2 && left.length === 1 && left[0].id === 'cs_live_REALORDER0000003', 'deleting the test orders removes only the cs_test_ ones');
+a = await adm({ id: 'cs_live_REALORDER0000003', delete: true });
+ok(a.deleted === 1 && JSON.parse(kv.get('shop-orders')).length === 0, 'an order can be deleted for good');
+a = await worker.fetch(new Request('https://worker.test/shop/orders/admin', { method: 'POST', body: JSON.stringify({ deleteTests: true }) }), wenv, ctx);
+ok(a.status === 401, 'deleting needs the admin key');

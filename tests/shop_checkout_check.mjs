@@ -5,7 +5,7 @@ const worker = mod.default;
 const kv = new Map();
 const CATALOGUE = {
   products: [
-    { handle: 'black-mt3uk-tee-red-underline-super-soft', title: 'Black MT3UK TEE - Red underline', variants: [{ id: 1001, title: 'M', price: '24.99', available: true }] },
+    { handle: 'black-mt3uk-tee-red-underline-super-soft', title: 'Black MT3UK TEE - Red underline', images: ['images/shop/tee-1.png'], variants: [{ id: 1001, title: 'M', price: '24.99', available: true }] },
     { handle: 'mt3uk-fire-red-hoodie-yellow-line', title: 'MT3UK Fire Red Hoodie', variants: [{ id: 2001, title: 'M', price: '29.99', available: true }] },
     { handle: 'mt3uk-official-stickers-white-red-line-3-pack', title: 'MT3UK Stickers', variants: [{ id: 3001, title: 'Default Title', price: '8.50', available: false }] }
   ]
@@ -189,3 +189,8 @@ r = await worker.fetch(new Request('https://worker.test/shop/quote', { method: '
 ok(r.summary && r.summary.shipping.amount === 500, 'stickers alone ship to Ireland for £5');
 r = await worker.fetch(new Request('https://worker.test/shop/quote', { method: 'POST', body: JSON.stringify({ country: 'GB', items: [{ variantId: 3001, qty: 1 }, { variantId: 1001, qty: 1 }] }) }), env, ctx).then(async x => x.json());
 ok(r.summary && r.summary.shipping.amount === 499, 'stickers with a tee keep the usual £4.99');
+
+// The product feed the Shop page reads carries each photo as a full address on the site.
+globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
+const feed = await worker.fetch(new Request('https://worker.test/shop-products'), env, ctx).then(async x => x.json());
+ok(feed.products[0].images[0] === 'https://mt3uk.com/images/shop/tee-1.png', 'the product feed gives each photo as a full address');

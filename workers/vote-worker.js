@@ -358,7 +358,7 @@ async function handleShopProducts(request, ctx, env) {
   var data;
   try { data = { products: await loadShopCatalogue(env) }; } catch (e) { return json({ success: false, message: 'Could not read the shop' }, 502); }
   var products = (data.products || []).map(function (p) {
-    var images = (p.images || []).map(function (img) { return img.src; });
+    var images = (p.images || []).map(function (img) { return typeof img === 'string' ? img : img.src; });
     var variants = (p.variants || []).map(function (v) {
       return {
         id: v.id,

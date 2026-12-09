@@ -10755,7 +10755,82 @@ async function handleShopCheckout(request, env) {
   });
   var data = await res.json().catch(function () { return {}; });
   if (!res.ok || !data.url) return json({ success: false, message: 'Could not start payment (' + res.status + ').' }, 502);
+  // The basket is kept for the webhook, which turns the paid session into an order (shop-pending:<session id>, a few days).
+  if (data.id) await env.VOTES.put('shop-pending:' + data.id, JSON.stringify({ lines: priced.lines, shipping: priced.shipping, subtotal: priced.subtotal, total: priced.total, country: country, utm: utmParts }), { expirationTtl: 60 * 60 * 24 * 5 });
   return json({ success: true, url: data.url, summary: { lines: priced.lines, subtotal: priced.subtotal, shipping: priced.shipping, total: priced.total, weight: priced.weight } });
+}
+
+// ---------- Stripe webhook (POST /shop/stripe-webhook) and the order list ----------
+// Stripe posts checkout.session.completed here once a card is charged. The signature (Stripe-Signature, signed with the worker
+// secret STRIPE_WEBHOOK_SECRET) is checked before anything is read. A paid session becomes an order in one KV key (shop-orders,
+// the latest 300, newest first, read with get()), is emailed to MT3UK through sendAdminEmail and to the buyer as a receipt.
+// The same session twice (Stripe retries) makes one order. Admin routes: GET /shop/orders/admin lists them, POST marks one sent.
+var SHOP_ORDERS_KEY = 'shop-orders';
+async function stripeSignatureOk(secret, header, payload) {
+  var parts = {};
+  String(header || '').split(',').forEach(function (p) { var i = p.indexOf('='); if (i > 0) { var k = p.slice(0, i).trim(); (parts[k] = parts[k] || []).push(p.slice(i + 1).trim()); } });
+  var t = parts.t && parts.t[0];
+  if (!t || !parts.v1 || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  var key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  var sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(t + '.' + payload));
+  var hex = Array.from(new Uint8Array(sig)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  return parts.v1.indexOf(hex) !== -1;
+}
+function shopMoney(pence) { return '£' + (Math.round(Number(pence) || 0) / 100).toFixed(2); }
+function shopOrderText(o) {
+  var out = ['Order ' + o.ref, 'Paid ' + shopMoney(o.total) + ' (items ' + shopMoney(o.subtotal) + ', postage ' + shopMoney(o.shipping) + ')', ''];
+  o.lines.forEach(function (l) { out.push(l.qty + ' x ' + l.title + ' at ' + shopMoney(l.unit)); });
+  var a = o.address || {};
+  out.push('', 'Post to:', [o.name, a.line1, a.line2, a.city, a.postal_code, a.country].filter(Boolean).join('\n'), '', 'Email: ' + o.email);
+  return out.join('\n');
+}
+async function handleStripeWebhook(request, env) {
+  if (!env.STRIPE_WEBHOOK_SECRET) return json({ success: false, message: 'Not set up' }, 503);
+  var payload = await request.text();
+  if (!(await stripeSignatureOk(env.STRIPE_WEBHOOK_SECRET, request.headers.get('Stripe-Signature'), payload))) return json({ success: false, message: 'Bad signature' }, 400);
+  var event;
+  try { event = JSON.parse(payload); } catch (e) { return json({ success: false, message: 'Invalid request' }, 400); }
+  if (!event || event.type !== 'checkout.session.completed') return json({ success: true, ignored: true });
+  var s = event.data && event.data.object;
+  if (!s || !s.id || s.payment_status !== 'paid') return json({ success: true, ignored: true });
+  var orders = await getJsonKey(env, SHOP_ORDERS_KEY, []);
+  if (orders.some(function (o) { return o.id === s.id; })) return json({ success: true, duplicate: true });
+  var pending = await getJsonKey(env, 'shop-pending:' + s.id, null);
+  var cust = s.customer_details || {};
+  var ship = (s.shipping_details || s.collected_information && s.collected_information.shipping_details || {});
+  var order = {
+    id: s.id, ref: 'MT3-' + s.id.slice(-8).toUpperCase(), at: new Date().toISOString(),
+    name: String(ship.name || cust.name || '').slice(0, 120), email: String(cust.email || '').slice(0, 200),
+    address: ship.address || cust.address || {}, country: pending ? pending.country : ((ship.address || {}).country || ''),
+    lines: pending ? pending.lines.map(function (l) { return { handle: l.handle, title: l.title, variantId: l.variantId, qty: l.qty, unit: l.unit }; }) : [],
+    subtotal: pending ? pending.subtotal : (s.amount_subtotal || 0), shipping: pending ? pending.shipping.amount : (s.total_details && s.total_details.amount_shipping) || 0,
+    total: s.amount_total || 0, utm: pending ? pending.utm : (s.metadata || {}), sent: false
+  };
+  orders.unshift(order);
+  await env.VOTES.put(SHOP_ORDERS_KEY, JSON.stringify(orders.slice(0, 300)));
+  var text = shopOrderText(order);
+  try {
+    await sendAdminEmail(env, rawEmail(MY_BUILDS_FROM_EMAIL, SUBSCRIBERS_DIGEST_EMAIL, 'New shop order ' + order.ref + ' ' + shopMoney(order.total), text + '\n\nOpen the order list on admin.html (Shop).'), 'New shop order ' + order.ref, '/admin.html#shop-orders');
+  } catch (e) { console.log('Order admin email failed:', e.message); }
+  if (order.email) {
+    try {
+      await env.SEND_EMAIL.send(mailMessage(MY_BUILDS_FROM_EMAIL, order.email, rawEmail(MY_BUILDS_FROM_EMAIL, order.email, 'Your MT3UK order ' + order.ref, 'Thanks for your order. Here is what you bought:\n\n' + text + '\n\nWe will post it as soon as we can. Reply to this email if anything looks wrong.\n\nMT3UK')));
+    } catch (e) { console.log('Order receipt failed:', e.message); }
+  }
+  return json({ success: true, ref: order.ref });
+}
+// GET /shop/orders/admin lists the orders; POST { id, sent } marks one as passed on for posting (or not). Admin key.
+async function handleShopOrdersAdmin(request, env) {
+  if (!eventsAdminAuthorised(request, env)) return json({ success: false, message: 'Unauthorised' }, 401);
+  var orders = await getJsonKey(env, SHOP_ORDERS_KEY, []);
+  if (request.method === 'GET') return json({ success: true, orders: orders });
+  var body;
+  try { body = await request.json(); } catch (e) { return json({ success: false, message: 'Invalid request body' }, 400); }
+  var o = orders.filter(function (x) { return x.id === (body && body.id); })[0];
+  if (!o) return json({ success: false, message: 'No such order' }, 404);
+  o.sent = !!body.sent;
+  await env.VOTES.put(SHOP_ORDERS_KEY, JSON.stringify(orders));
+  return json({ success: true, order: o });
 }
 
 // ---------- Member discount per product (GET /shop/discounts), set on the Shop panel of admin.html ----------
@@ -14237,6 +14312,8 @@ export default {
     if (url.pathname === '/shop/discounts/admin' && (request.method === 'GET' || request.method === 'POST')) return handleShopDiscountsAdmin(request, env)
     if (url.pathname === '/shop/checkout' && request.method === 'POST') return handleShopCheckout(request, env);
     if (url.pathname === '/shop/quote' && request.method === 'POST') return handleShopQuote(request, env);;
+    if (url.pathname === '/shop/stripe-webhook' && request.method === 'POST') return handleStripeWebhook(request, env);
+    if (url.pathname === '/shop/orders/admin' && (request.method === 'GET' || request.method === 'POST')) return handleShopOrdersAdmin(request, env);
     if (url.pathname === '/shop/home' && request.method === 'GET') return handleShopHomePublic(env);
     if (url.pathname === '/home/layout' && request.method === 'GET') return handleHomeLayoutPublic(env);
     if (url.pathname === '/home/layout/admin' && (request.method === 'GET' || request.method === 'POST')) return handleHomeLayoutAdmin(request, env);

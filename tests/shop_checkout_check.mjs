@@ -107,3 +107,36 @@ stripeStatus = 200; stripeReply = { url: 'https://checkout.stripe.test/c/pay/abc
 
 r = await checkout({ country: 'GB', items: [{ variantId: 1001, qty: 1 }] }, { ...env, STRIPE_SECRET_KEY: '' });
 ok(r.status === 503, 'without the Stripe secret the shop says payments are not set up, and sends nothing');
+
+// ---- The Stripe webhook turns a paid session into an order ----
+import { createHmac } from 'node:crypto';
+stripeReply = { url: 'https://checkout.stripe.test/c/pay/abc', id: 'cs_test_ABCDEFGH12345678' };
+const mails = [];
+const wenv = { ...env, STRIPE_WEBHOOK_SECRET: 'whsec_test', SEND_EMAIL: { send: async m => { mails.push(m); } } };
+r = await checkout({ country: 'GB', items: [{ variantId: 1001, qty: 2 }] }, wenv);
+ok(r.status === 200 && kv.has('shop-pending:cs_test_ABCDEFGH12345678'), 'the basket is kept for the webhook against the Stripe session');
+const event = { type: 'checkout.session.completed', data: { object: { id: 'cs_test_ABCDEFGH12345678', payment_status: 'paid', amount_total: 5497, amount_subtotal: 4998, customer_details: { name: 'Sam Driver', email: 'sam@example.com' }, shipping_details: { name: 'Sam Driver', address: { line1: '1 High St', city: 'Leeds', postal_code: 'LS1 1AA', country: 'GB' } } } } };
+const hook = async (payload, secret = 'whsec_test', t = Math.floor(Date.now() / 1000)) => {
+  const sig = createHmac('sha256', secret).update(t + '.' + payload).digest('hex');
+  const res = await worker.fetch(new Request('https://worker.test/shop/stripe-webhook', { method: 'POST', body: payload, headers: { 'Stripe-Signature': 't=' + t + ',v1=' + sig } }), wenv, ctx);
+  return { status: res.status, body: await res.json() };
+};
+let w = await hook(JSON.stringify(event), 'wrong_secret');
+ok(w.status === 400 && !kv.has('shop-orders'), 'a webhook with the wrong signature is refused and makes no order');
+w = await hook(JSON.stringify(event), 'whsec_test', Math.floor(Date.now() / 1000) - 3600);
+ok(w.status === 400, 'an old signed webhook is refused');
+w = await hook(JSON.stringify(event));
+const orders1 = JSON.parse(kv.get('shop-orders') || '[]');
+ok(w.status === 200 && orders1.length === 1 && orders1[0].ref === 'MT3-12345678', 'a paid session becomes an order');
+ok(orders1[0].lines[0].qty === 2 && orders1[0].lines[0].variantId === '1001' && orders1[0].email === 'sam@example.com' && orders1[0].address.city === 'Leeds', 'the order keeps the items, the buyer and the address');
+ok(mails.length === 2, 'MT3UK and the buyer are both emailed');
+w = await hook(JSON.stringify(event));
+ok(w.body.duplicate && JSON.parse(kv.get('shop-orders')).length === 1 && mails.length === 2, 'Stripe sending the same order again makes no second order or email');
+w = await hook(JSON.stringify({ ...event, data: { object: { ...event.data.object, id: 'cs_unpaid', payment_status: 'unpaid' } } }));
+ok(w.body.ignored && JSON.parse(kv.get('shop-orders')).length === 1, 'an unpaid session is ignored');
+let list = await worker.fetch(new Request('https://worker.test/shop/orders/admin?key=secret'), wenv, ctx);
+ok(list.status === 200 && (await list.json()).orders.length === 1, 'the admin can list the orders');
+list = await worker.fetch(new Request('https://worker.test/shop/orders/admin'), wenv, ctx);
+ok(list.status === 401, 'the order list needs the admin key');
+list = await worker.fetch(new Request('https://worker.test/shop/orders/admin?key=secret', { method: 'POST', body: JSON.stringify({ id: 'cs_test_ABCDEFGH12345678', sent: true }) }), wenv, ctx);
+ok((await list.json()).order.sent === true, 'an order can be marked as passed on for posting');

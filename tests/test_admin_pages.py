@@ -22,7 +22,7 @@ GROUPS = [
     ("grp-reports", "Reports", ["comments-wrap", "rphotos-wrap", "local-wrap", "feedback-wrap"]),
     ("grp-members", "Members", ["subscribers-wrap", "members-msg-wrap", "passkey-nudge-wrap"]),
     ("grp-interviews", "Owner interviews", ["interviews-wrap", "preview-wrap"]),
-    ("grp-shop", "Shop", ["shop-cards-wrap"]),
+    ("grp-shop", "Shop", ["shop-orders-wrap", "shop-cards-wrap"]),
     ("grp-sharing", "Sharing links", ["card-share-wrap", "home-share-wrap", "fbposts-wrap"]),
 ]
 # The Track sessions tools have a page of their own, in five categories.
@@ -3275,3 +3275,69 @@ def test_the_admin_key_for_the_layout_editors_is_typed_in_a_hidden_box(page):
     box.press("Enter")
     page.wait_for_function("window.__key === 'typed-key'")
     assert page.evaluate("sessionStorage.getItem('mt3ukAdminKey')") == "typed-key"
+
+
+SHOP_ORDERS = [
+    {"id": "cs_1", "ref": "MT3-AAAA1111", "at": "2026-12-09T10:15:00Z", "name": "Sam Driver", "email": "sam@example.com", "country": "GB",
+     "address": {"line1": "1 High Street", "city": "Leeds", "postal_code": "LS1 1AA", "country": "GB"},
+     "lines": [{"title": "Black MT3UK TEE - Red underline (M)", "qty": 2, "unit": 2299}, {"title": "MT3UK Stickers", "qty": 1, "unit": 850}],
+     "subtotal": 5448, "shipping": 0, "total": 5448, "sent": False},
+    {"id": "cs_2", "ref": "MT3-BBBB2222", "sentAt": "2026-12-09T09:00:00Z", "at": "2026-12-08T18:02:00Z", "name": "Aoife Byrne", "email": "aoife@example.ie", "country": "IE",
+     "address": {"line1": "5 Main Street", "city": "Cork", "postal_code": "T12 AB34", "country": "IE"},
+     "lines": [{"title": "MT3UK Fire Red Hoodie (L)", "qty": 1, "unit": 2999}], "subtotal": 2999, "shipping": 1200, "total": 4199, "sent": True},
+]
+
+
+def test_admin_shop_orders_panel_lists_orders_and_marks_one_passed_on(page):
+    """The Shop orders panel lists each paid order with its items and address, counts the ones still to post, and the
+    Passed on switch saves through the worker and moves the count."""
+    cors = {"Access-Control-Allow-Origin": "*"}
+    orders = json.loads(json.dumps(SHOP_ORDERS))
+    posted = []
+
+    def orders_admin(route):
+        req = route.request
+        if req.method == "POST":
+            body = json.loads(req.post_data or "{}")
+            posted.append(body)
+            for o in orders:
+                if o["id"] == body["id"]:
+                    o["sent"] = body["sent"]
+                    o["sentAt"] = "2026-12-09T12:00:00Z"
+            route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "order": o, "emailed": True}), headers=cors)
+            return
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "orders": orders}), headers=cors)
+
+    open_admin(page, "admin.html")
+    page.route("**/shop/orders/admin**", orders_admin)
+    page.evaluate("document.dispatchEvent(new CustomEvent('mt3uk-admin-refresh'))")
+    page.locator("#shop-orders-wrap summary").click()
+    expect(page.locator("#shop-orders-count")).to_have_text("(1 to post of 2)")
+    cards = page.locator(".so-order")
+    expect(cards).to_have_count(2)
+    expect(cards.first).to_contain_text("MT3-AAAA1111")
+    expect(cards.first).to_contain_text("2 × Black MT3UK TEE - Red underline (M)")
+    expect(cards.first).to_contain_text("1 High Street, Leeds, LS1 1AA, GB")
+    expect(cards.first).to_contain_text("£54.48")
+    expect(cards.first.locator(".so-pill")).to_have_text("To post")
+    expect(cards.nth(1).locator(".so-pill")).to_contain_text("Completed, posted")
+    cards.first.locator("[data-sent]").click()
+    expect(page.locator("#shop-orders-count")).to_have_text("(0 to post of 2)")
+    expect(page.locator("#shop-orders-note")).to_have_text("Marked as posted. The buyer has been emailed.")
+    expect(page.locator(".so-order").filter(has_text="MT3-AAAA1111").locator(".so-pill")).to_contain_text("Completed")
+    assert posted == [{"id": "cs_1", "sent": True}], posted
+
+
+def test_the_bell_counts_shop_orders_not_yet_passed_on_and_opens_the_panel(page):
+    ok = {"Access-Control-Allow-Origin": "*"}
+    open_admin(page, "admin.html")
+    page.route("**/shop/orders/admin**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "orders": SHOP_ORDERS}), headers=ok))
+    page.reload()
+    expect(page.locator("#bell-badge")).to_have_text("1")
+    page.locator("#bell-btn").click()
+    panel = page.locator("#bell-panel")
+    expect(panel).to_contain_text("Shop orders to post (1)")
+    expect(panel).to_contain_text("MT3-AAAA1111")
+    expect(panel).not_to_contain_text("MT3-BBBB2222")
+    panel.get_by_text("MT3-AAAA1111").click()
+    expect(page.locator("#shop-orders-wrap")).to_have_attribute("open", "")

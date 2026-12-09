@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/admin-page.css?v=20271060">
+<link rel="stylesheet" href="css/admin-page.css?v=20271063">
 <link rel="stylesheet" href="css/admin.css">
 <link rel="stylesheet" href="css/track-map.css">
 <style>
@@ -387,7 +387,13 @@
   </section>
 
   <section class="admin-group" id="grp-shop" aria-labelledby="grp-shop-h">
-    <div class="group-head"><h2 id="grp-shop-h">Shop</h2><p>The Shop list, and the Offers card and Shop card on the homepage.</p></div>
+    <div class="group-head"><h2 id="grp-shop-h">Shop</h2><p>Paid orders, the Shop list, and the Offers card and Shop card on the homepage.</p></div>
+    <details class="collapsible" id="shop-orders-wrap">
+      <summary><h3 class="panel-title">Shop orders <span class="summary-count" id="shop-orders-count"></span></h3></summary>
+      <p class="iv-note">Every paid order from the Shop, newest first. Post it (or pass the clothing to SellShirts), then switch on Posted. The buyer is emailed that it is posted, and the order shows as Completed. Orders still to post are counted on the bell.</p>
+      <p class="iv-note" id="shop-orders-note" role="status"></p>
+      <div id="shop-orders-list"></div>
+    </details>
     <details class="collapsible" id="shop-cards-wrap">
       <summary><h3 class="panel-title">Offers card and Shop card <span class="summary-count" id="shop-cards-count"></span></h3></summary>
       <p class="iv-note">The Shop list holds every product an offer can pick. Add products here as they are added to the Shop. The Offers card shows the offer while it is switched on and today is between its start and end dates; after that, the placeholder text shows instead (or nothing, if it is blank). The Shop card lists the highlights below.</p>
@@ -1586,7 +1592,7 @@
     function get(path) {
       return fetch(API + path + '?key=' + encodeURIComponent(key), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     }
-    return Promise.all([get('/track/access/admin'), get('/track/admin/requests'), get('/track/lines/admin'), get('/my-builds/admin/garage-gallery'), get('/track/admin/new-sessions'), get('/laps/signups/admin'), get('/track/tiers/admin'), get('/feedback/admin')]).then(function (r) {
+    return Promise.all([get('/track/access/admin'), get('/track/admin/requests'), get('/track/lines/admin'), get('/my-builds/admin/garage-gallery'), get('/track/admin/new-sessions'), get('/laps/signups/admin'), get('/track/tiers/admin'), get('/feedback/admin'), get('/shop/orders/admin')]).then(function (r) {
       var items = [];
       // Sessions members have saved, until cleared on the New sessions panel of track-admin.html.
       var fresh = r[4] && r[4].sessions ? r[4].sessions : [];
@@ -1604,6 +1610,11 @@
       (r[7] && r[7].feedback ? r[7].feedback : []).forEach(function (f) {
         items.push({ id: 'feedback:' + f.id, group: 'Feedback from members', href: 'admin.html#feedback-wrap', img: '',
           title: f.nickname + (f.page ? ' on ' + f.page.replace(/^https?:\/\/[^/]+/, '') : ''), sub: String(f.message || '').slice(0, 120) });
+      });
+      // Paid shop orders not yet passed on for posting, until ticked on the Shop orders panel.
+      (r[8] && r[8].orders ? r[8].orders : []).filter(function (o) { return !o.sent; }).forEach(function (o) {
+        items.push({ id: 'shop-order:' + o.id, group: 'Shop orders to post', section: 'shop-orders', el: document.getElementById('shop-orders-wrap'), img: '',
+          title: o.ref + ' ' + (o.name || o.email || ''), sub: o.lines.map(function (l) { return l.qty + ' x ' + l.title; }).join(', ').slice(0, 120) });
       });
       var garageWrap = document.getElementById('garage-asks-wrap');
       var asks = r[3] && r[3].pending ? r[3].pending : [];
@@ -2663,6 +2674,7 @@
 <script src="js/admin-section-tools.js?v=1" defer></script>
 <script src="js/admin-alerts.js?v=20261251" defer></script>
 <script src="js/shop-home-admin.js?v=11" defer></script>
+<script src="js/shop-orders-admin.js?v=3" defer></script>
 <script src="js/card-share-admin.js?v=1" defer></script>
 <script src="js/site-theme-admin.js?v=2" defer></script>
 <script src="js/admin-toast.js?v=1" defer></script>

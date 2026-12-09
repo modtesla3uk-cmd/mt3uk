@@ -10819,7 +10819,7 @@ async function handleStripeWebhook(request, env) {
   }
   return json({ success: true, ref: order.ref });
 }
-// GET /shop/orders/admin lists the orders; POST { id, sent } marks one as passed on for posting (or not). Admin key.
+// GET /shop/orders/admin lists the orders; POST { id, sent } marks one as posted (or not) and emails the buyer the first time. Admin key.
 async function handleShopOrdersAdmin(request, env) {
   if (!eventsAdminAuthorised(request, env)) return json({ success: false, message: 'Unauthorised' }, 401);
   var orders = await getJsonKey(env, SHOP_ORDERS_KEY, []);
@@ -10829,8 +10829,20 @@ async function handleShopOrdersAdmin(request, env) {
   var o = orders.filter(function (x) { return x.id === (body && body.id); })[0];
   if (!o) return json({ success: false, message: 'No such order' }, 404);
   o.sent = !!body.sent;
+  o.sentAt = o.sent ? (o.sentAt || new Date().toISOString()) : '';
+  // The buyer is emailed once, the first time the order is marked posted (ticking it off and on again sends nothing more).
+  var emailed = false;
+  if (o.sent && o.email && !o.postedEmailed) {
+    try {
+      await env.SEND_EMAIL.send(mailMessage(MY_BUILDS_FROM_EMAIL, o.email, rawEmail(MY_BUILDS_FROM_EMAIL, o.email, 'Your MT3UK order ' + o.ref + ' has been posted',
+        'Good news: your order has been posted.\n\n' + o.lines.map(function (l) { return l.qty + ' x ' + l.title; }).join('\n') + '\n\nPosted to:\n' +
+        [o.name, (o.address || {}).line1, (o.address || {}).line2, (o.address || {}).city, (o.address || {}).postal_code, (o.address || {}).country].filter(Boolean).join('\n') +
+        '\n\nReply to this email if anything looks wrong when it arrives.\n\nMT3UK')));
+      o.postedEmailed = true; emailed = true;
+    } catch (e) { console.log('Posted email failed:', e.message); }
+  }
   await env.VOTES.put(SHOP_ORDERS_KEY, JSON.stringify(orders));
-  return json({ success: true, order: o });
+  return json({ success: true, order: o, emailed: emailed });
 }
 
 // ---------- Member discount per product (GET /shop/discounts), set on the Shop panel of admin.html ----------

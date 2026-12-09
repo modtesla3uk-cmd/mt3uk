@@ -140,3 +140,16 @@ list = await worker.fetch(new Request('https://worker.test/shop/orders/admin'), 
 ok(list.status === 401, 'the order list needs the admin key');
 list = await worker.fetch(new Request('https://worker.test/shop/orders/admin?key=secret', { method: 'POST', body: JSON.stringify({ id: 'cs_test_ABCDEFGH12345678', sent: true }) }), wenv, ctx);
 ok((await list.json()).order.sent === true, 'an order can be marked as passed on for posting');
+
+// ---- Marking an order posted emails the buyer, once ----
+const ev2 = { type: 'checkout.session.completed', data: { object: { ...event.data.object, id: 'cs_test_SECOND0000000002' } } };
+await hook(JSON.stringify(ev2));
+mails.length = 0;
+let post = async (sent) => { const res = await worker.fetch(new Request('https://worker.test/shop/orders/admin?key=secret', { method: 'POST', body: JSON.stringify({ id: 'cs_test_SECOND0000000002', sent }) }), wenv, ctx); return res.json(); };
+let pr = await post(false);
+ok(!pr.emailed && mails.length === 0, 'marking an order not posted emails nobody');
+pr = await post(true);
+ok(pr.emailed && mails.length === 1 && pr.order.sentAt, 'marking an order posted emails the buyer and stamps when');
+await post(false);
+pr = await post(true);
+ok(!pr.emailed && mails.length === 1, 'switching it off and on again does not email the buyer twice');

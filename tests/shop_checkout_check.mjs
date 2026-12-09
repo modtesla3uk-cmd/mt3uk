@@ -14,7 +14,7 @@ let stripeReply = { url: 'https://checkout.stripe.test/c/pay/abc' };
 let stripeStatus = 200;
 const sent = [];
 globalThis.fetch = async (url, init) => {
-  if (String(url).includes('shopify') || String(url).includes('products.json')) return new Response(JSON.stringify(CATALOGUE), { status: 200 });
+  if (String(url).includes('shop-catalogue.json')) return new Response(JSON.stringify(CATALOGUE), { status: 200 });
   if (String(url).includes('api.stripe.com')) {
     sent.push(new URLSearchParams(init.body));
     if (String(url).includes('/coupons')) return new Response(JSON.stringify({ id: 'coupon_test' }), { status: 200 });
@@ -168,3 +168,15 @@ a = await adm({ id: 'cs_live_REALORDER0000003', delete: true });
 ok(a.deleted === 1 && JSON.parse(kv.get('shop-orders')).length === 0, 'an order can be deleted for good');
 a = await worker.fetch(new Request('https://worker.test/shop/orders/admin', { method: 'POST', body: JSON.stringify({ deleteTests: true }) }), wenv, ctx);
 ok(a.status === 401, 'deleting needs the admin key');
+
+// Stock: the admin switches a size sold out, checkout then refuses it, and switching it back sells it again.
+const stockCall = (method, body, key = 'secret') => worker.fetch(new Request('https://worker.test/shop/stock/admin?key=' + key, { method, body: body ? JSON.stringify(body) : undefined }), env, ctx).then(async x => ({ status: x.status, body: await x.json() }));
+let st = await stockCall('GET', null, 'wrong');
+ok(st.status === 401, 'stock admin needs the admin key');
+st = await stockCall('POST', { variantId: 1001, available: false });
+ok(st.body.products[0].variants[0].available === false, 'a size can be switched sold out');
+r = await checkout({ country: 'GB', items: [{ variantId: 1001, qty: 1 }] });
+ok(r.status === 400 && /sold out/.test(r.body.message || ''), 'a sold out size cannot be bought');
+st = await stockCall('POST', { handle: 'black-mt3uk-tee-red-underline-super-soft', available: true });
+r = await checkout({ country: 'GB', items: [{ variantId: 1001, qty: 1 }] });
+ok(r.status === 200, 'switching the product back on sells it again');

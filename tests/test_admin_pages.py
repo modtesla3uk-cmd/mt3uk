@@ -22,7 +22,7 @@ GROUPS = [
     ("grp-reports", "Reports", ["comments-wrap", "rphotos-wrap", "local-wrap", "feedback-wrap"]),
     ("grp-members", "Members", ["subscribers-wrap", "members-msg-wrap", "passkey-nudge-wrap"]),
     ("grp-interviews", "Owner interviews", ["interviews-wrap", "preview-wrap"]),
-    ("grp-shop", "Shop", ["shop-orders-wrap", "shop-cards-wrap"]),
+    ("grp-shop", "Shop", ["shop-orders-wrap", "shop-stock-wrap", "shop-cards-wrap"]),
     ("grp-sharing", "Sharing links", ["card-share-wrap", "home-share-wrap", "fbposts-wrap"]),
 ]
 # The Track sessions tools have a page of their own, in five categories.
@@ -3402,3 +3402,27 @@ def test_admin_shop_orders_can_be_archived_restored_and_deleted_and_test_orders_
     assert {"deleteTests": True} in posted
     assert {"id": "cs_live_9", "archived": True} in posted
     assert {"id": "cs_live_9", "delete": True} in posted
+
+
+def test_admin_shop_stock_panel_switches_a_size_sold_out_and_back(page):
+    state = {"M": True}
+    def products():
+        return {"success": True, "products": [{"handle": "tee", "title": "MT3UK Tee", "variants": [{"id": 1001, "title": "M", "price": "22.99", "available": state["M"]}]}]}
+    open_admin(page, "admin.html")
+    posts = []
+    def handler(route):
+        if route.request.method == "POST":
+            body = json.loads(route.request.post_data)
+            posts.append(body)
+            state["M"] = bool(body["available"])
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(products()), headers={"Access-Control-Allow-Origin": "*"})
+    page.route("**/shop/stock/admin**", handler)
+    page.evaluate("document.dispatchEvent(new CustomEvent('mt3uk-admin-refresh'))")
+    page.locator("#shop-stock-wrap summary").click()
+    btn = page.locator("#shop-stock-list [data-variant='1001']")
+    expect(btn).to_have_text("M: In stock")
+    btn.click()
+    expect(btn).to_have_text("M: Sold out")
+    assert posts[-1] == {"available": False, "variantId": "1001"}
+    btn.click()
+    expect(btn).to_have_text("M: In stock")

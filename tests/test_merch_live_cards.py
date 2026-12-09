@@ -130,14 +130,10 @@ def test_available_and_sold_out_tags_reflect_product_state(page):
     assert cards.nth(1).locator(".tag").inner_text() == "Sold out"
 
 
-def test_shop_now_link_carries_utm_params(page):
+def test_no_card_sends_a_buyer_to_shopify(page):
     page.goto("/shop.html")
-    link = page.locator("#shop-live-products .shop-live-card").first.locator(".tee-shop-btn")
-    href = link.get_attribute("href")
-    assert href.startswith("https://example-shop.myshopify.com/products/mt3uk-tee?")
-    assert "utm_source=mt3uk_shop" in href
-    assert "utm_medium=internal" in href
-    assert "utm_campaign=live_merch" in href
+    expect(page.locator("#shop-live-products a[href*='myshopify']")).to_have_count(0)
+    expect(page.locator("#shop-live-products .shop-live-card").first.locator("button.shop-buy")).to_have_count(1)
 
 
 def test_hovering_live_product_image_applies_zoom(page):
@@ -221,7 +217,7 @@ def test_a_product_discount_wins_over_the_homepage_offer_percentage(page):
     expect(tee_card.locator(".tee-offer-save")).to_have_text("Save 20%")
 
 
-def test_the_stripe_buy_sheet_is_only_on_while_the_shop_is_tried_out(page):
+def test_the_stripe_buy_sheet_is_on_for_everyone_and_the_shopify_links_are_gone(page):
     quote = {"success": True, "summary": {"lines": [{"title": "MT3UK Tee", "qty": 1, "unit": 2299}], "subtotal": 2299,
                                           "shipping": {"amount": 499, "label": "UK standard"}, "total": 2798, "weight": 0.75}}
     page.route("**/shop/quote", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(quote)))
@@ -229,10 +225,6 @@ def test_the_stripe_buy_sheet_is_only_on_while_the_shop_is_tried_out(page):
     with_sizes["products"][0]["variants"] = [{"id": 1001, "title": "M", "price": "22.99", "available": True}]
     page.route(SHOP_ENDPOINT_PATTERN, lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(with_sizes)))
     page.goto("/shop.html")
-    card = page.locator("#shop-live-products .shop-live-card").first
-    expect(card.locator("a.tee-shop-btn")).to_have_count(1)
-    expect(card.locator("button.shop-buy")).to_have_count(0)
-    page.goto("/shop.html?buytest=1")
     card = page.locator("#shop-live-products .shop-live-card").first
     expect(card.locator("a.tee-shop-btn")).to_have_count(0)
     card.locator("button.shop-buy").click()

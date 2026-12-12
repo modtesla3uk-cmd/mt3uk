@@ -13,6 +13,10 @@
   var KEY = 'mt3ukColourMode', AT = 'mt3ukColourModeAt', SITE = 'mt3ukModeSite';
   var root = document.documentElement;
   var managed = root.hasAttribute('data-default-mode');
+  // Profile and My Garage (data-shared-page) are MT3UK pages on mt3uk.com: they stay cream whatever the Laps setting says,
+  // and only laps.mt3uk.com follows it. A visitor's own choice (the footer button) still works on mt3uk.com.
+  var onLaps = (window.MT3UK_THEME_SITE || (/^(test\.)?laps\./.test(location.hostname) ? 'laps' : 'main')) === 'laps';
+  var shared = root.hasAttribute('data-shared-page') && !onLaps;
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: lasts this visit */ } }
   function own() { var v = get(KEY); return v === 'light' || v === 'dark' ? v : ''; }
@@ -21,7 +25,7 @@
   function choose() {
     var mine = own();
     if (!managed) return mine || (root.getAttribute('data-default-mode') === 'light' ? 'light' : 'dark');
-    var cfg = site();
+    var cfg = shared ? {} : site();
     if (cfg.darkAll && (!mine || (Number(get(AT)) || 0) < (Number(cfg.darkAllAt) || 0))) return 'dark';
     if (mine) return mine;
     if (cfg.laps === 'dark') return 'dark';

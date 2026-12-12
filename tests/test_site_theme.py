@@ -80,7 +80,7 @@ def test_admin_sets_the_laps_default_mode_and_dark_for_everyone(page):
     assert saved == [{"mode": "system"}, {"darkAll": True}, {"darkAll": False}]
 
 
-def _laps_page(page, mode, own=None, own_at=None, device="light"):
+def _laps_page(page, mode, own=None, own_at=None, device="light", path="/leaderboards.html", site=None):
     page.emulate_media(color_scheme=device)
     # The visitor's own choice is put in once, as if made on an earlier visit (a reload must not put it back).
     script = "try { localStorage.setItem('mt3ukTheme', JSON.stringify({main:'gold',laps:'gold'})); if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1');"
@@ -89,9 +89,11 @@ def _laps_page(page, mode, own=None, own_at=None, device="light"):
     if own_at is not None:
         script += "localStorage.setItem('mt3ukColourModeAt', '%d');" % own_at
     script += "} } catch (e) {}"
+    if site:
+        script = "window.MT3UK_THEME_SITE = %r;" % site + script
     page.add_init_script(script)
     page.route("**/site/theme", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"success": True, "themes": {"main": "gold", "laps": "gold"}, "mode": mode}), headers=CORS))
-    page.goto("/leaderboards.html")
+    page.goto(path)
 
 
 def test_the_laps_default_mode_applies_to_a_visitor_who_has_not_picked(page):
@@ -145,3 +147,18 @@ def test_the_light_or_dark_settings_in_the_worker():
                                 capture_output=True, text=True, timeout=120)
     assert result.returncode == 0 and "FAIL" not in result.stdout, result.stdout + result.stderr
     assert result.stdout.count("ok ") >= 10
+
+
+def test_profile_and_my_garage_stay_cream_on_mt3uk_com_whatever_the_laps_setting(page):
+    # The Laps setting follows the device, but Profile is an MT3UK page on mt3uk.com: it stays light.
+    _laps_page(page, {"laps": "system", "darkAll": True, "darkAllAt": 0}, device="dark", path="/profile.html")
+    page.wait_for_timeout(500)
+    expect(page.locator("html")).to_have_attribute("data-mode", "light")
+    _laps_page(page, {"laps": "system", "darkAll": False, "darkAllAt": 0}, device="dark", path="/my-builds.html")
+    page.wait_for_timeout(500)
+    expect(page.locator("html")).to_have_attribute("data-mode", "light")
+
+
+def test_profile_follows_the_laps_setting_on_laps_mt3uk_com(page):
+    _laps_page(page, {"laps": "system", "darkAll": False, "darkAllAt": 0}, device="dark", path="/profile.html", site="laps")
+    expect(page.locator("html")).to_have_attribute("data-mode", "dark")

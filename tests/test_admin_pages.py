@@ -797,6 +797,15 @@ def _share_session():
             "trace": {"hz": 5, "laps": {"1": loop, "2": slower}}}
 
 
+def _wait_for_post(page, posted, want):
+    """The page's request reaches the test's route a moment after the button shows its new state, so wait for it."""
+    for _ in range(100):
+        if posted and posted[-1] == want:
+            return
+        page.wait_for_timeout(50)
+    assert posted and posted[-1] == want, posted[-1] if posted else None
+
+
 def test_admin_link_preview_pictures_rotate_and_are_drawn_from_sessions(page):
     cors = {"Access-Control-Allow-Origin": "*"}
     posted, uploads = [], []
@@ -861,9 +870,9 @@ def test_admin_link_preview_pictures_rotate_and_are_drawn_from_sessions(page):
     items.nth(0).get_by_role("button", name="Use this now").click()
     expect(page.locator("#share-wrap .ts-rotate")).to_have_attribute("aria-checked", "false")
     expect(items.nth(0).locator(".ts-now")).to_have_text("In use")
-    assert posted[-1] == {"action": "use", "id": "p1"}
+    _wait_for_post(page, posted, {"action": "use", "id": "p1"})
     page.locator("#share-wrap .ts-rotate").click()
-    assert posted[-1] == {"action": "rotate", "on": True}
+    _wait_for_post(page, posted, {"action": "rotate", "on": True})
     # Only sessions with laps are offered; choosing one draws the card, with its own figures on it.
     options = page.locator("#share-wrap .ts-session option")
     expect(options).to_have_count(2)

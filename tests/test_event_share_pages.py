@@ -71,7 +71,8 @@ def test_the_workflows_write_and_commit_the_event_share_pages():
     assert "python3 scripts/build_event_share_pages.py" in sync
     assert '"data/event-pages.json"' in sync and '"images/events/**"' in sync, "Runs when an event is saved"
     assert "git add" in sync and " share" in sync.split("git add", 1)[1].split("\n", 1)[0], "The share folder is committed"
-    assert "python3 scripts/build_event_share_pages.py" in (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    # pages.yml is only the Cloudflare cache purge now: the share pages are built by the sync workflow above.
+    assert "build_event_share_pages" not in (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
     ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "share/event" not in ignored, "The share pages are committed, not ignored"
 
@@ -107,6 +108,5 @@ def test_a_share_page_uses_the_right_sized_preview_when_there_is_one():
 
 
 def test_the_workflows_can_make_the_previews():
-    for name in ("pages.yml", "sync-manifests.yml"):
-        workflow = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-        assert "Pillow" in workflow, name
+    workflow = (ROOT / ".github" / "workflows" / "sync-manifests.yml").read_text(encoding="utf-8")
+    assert "Pillow" in workflow, "sync-manifests.yml"

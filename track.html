@@ -1267,7 +1267,22 @@
   .tv-zoom-btn:hover { background: #fff; border-color: var(--ink); }
   .tv-zoom-btn[hidden] { display: none; }
   .tv-chart text { font-family: var(--font-body); font-size: 12px; fill: #6b7385; font-variant-numeric: tabular-nums; }
-  .tv-chart text.tp-gtitle { font-size: 12px; font-weight: 600; fill: var(--ink); stroke: var(--paper); stroke-width: 3px; paint-order: stroke; pointer-events: none; }
+  /* The G charts' names sit on a solid tag in the chart's own colour, and the speeds above the cursor on a chip (drawG and
+     speedAtCursor in js/track-page.js), so they read over the lines. Each chart has its own colour; the traces stay blue
+     for lap A and orange for lap B. */
+  :root { --gc-acc: #1f7a5a; --gc-brk: #b4232f; --gc-cor: #6b4fb8; --gc-tag-ink: #ffffff; --gc-dot-acc: #6ee7b7; --gc-dot-brk: #ff8a94; --gc-dot-cor: #c4b0ff; }
+  html[data-mode="dark"] { --gc-acc: #6ee7b7; --gc-brk: #ff8a94; --gc-cor: #c4b0ff; --gc-tag-ink: #0b0f14; }
+  [data-g="acc"] { --gc-dot: var(--gc-dot-acc); }
+  [data-g="brk"] { --gc-dot: var(--gc-dot-brk); }
+  [data-g="cor"] { --gc-dot: var(--gc-dot-cor); }
+  [data-g="acc"] { --gc: var(--gc-acc); }
+  [data-g="brk"] { --gc: var(--gc-brk); }
+  [data-g="cor"] { --gc: var(--gc-cor); }
+  .tv-chart rect.tp-gtag-box { fill: var(--gc); pointer-events: none; }
+  .tv-chart text.tp-gtitle { font-size: 12px; font-weight: 700; fill: var(--gc-tag-ink); pointer-events: none; }
+  .tv-chart rect.tp-gspeed-box { fill: #ffffff; stroke: #d8d3c4; stroke-width: 1; }
+  html[data-mode="dark"] .tv-chart rect.tp-gspeed-box { fill: #0b0f14; stroke: #3a4352; }
+  .tp-gdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gc-dot); margin-right: 4px; vertical-align: middle; }
   /* On a phone, held in the hand or on its side, the G charts are narrow, so their figures and names are larger. */
   @media (max-width: 780px), (orientation: landscape) and (max-height: 500px) {
     .tv-chart.tp-gchart text { font-size: 14px; }
@@ -1924,7 +1939,7 @@ html[data-mode="dark"] .laps-peek { background: #000000; color: #ffffff; }
 <script src="js/quota-ring.js?v=20" defer></script>
 <script src="js/car-pick.js?v=5" defer></script>
 <script src="js/racebox-stage.js?v=2" defer></script>
-<script src="js/track-page.js?v=20271173" defer></script>
+<script src="js/track-page.js?v=20271174" defer></script>
 <script src="js/laps-panels.js?v=20271300" defer></script>
 <script src="js/laps-tip.js?v=20271018" defer></script>
 <script src="js/share.js?v=20270301" defer></script>

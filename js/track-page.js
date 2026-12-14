@@ -4500,7 +4500,7 @@
         '<div class="tp-split" id="tp-split" role="separator" aria-orientation="vertical" aria-label="Drag to make the map bigger or smaller" title="Drag to make the map bigger or smaller"></div>' +
 '<div class="tp-splith" id="tp-splith" role="separator" aria-orientation="horizontal" aria-label="Drag to make the map taller or shorter" title="Drag to make the map taller or shorter (double tap to reset)"></div>' +
         '<div class="tp-metrics" id="tp-metrics" aria-live="off"></div>' +
-        '<div class="tp-gbox" id="tp-gbox"><div class="tp-chart-head"><h3>G-force' + (s.gDerived ? ' (estimated)' : '') + ' and speed</h3><button type="button" class="tp-switch tp-gswitch" role="switch" id="tp-gshow" aria-checked="' + !gHidden + '"><span>G-Force</span><span class="tp-track"></span></button><div class="tp-chips" id="tp-gtoggles" role="group" aria-label="G-force lines to show">' + G_DEFS.map(function (d) { return '<button type="button" class="chip chip-sm' + (gShow[d[0]] ? ' is-on' : '') + '" data-g="' + d[0] + '" aria-pressed="' + !!gShow[d[0]] + '">' + d[1] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="tp-gbox" id="tp-gbox"><div class="tp-chart-head"><h3>G-force' + (s.gDerived ? ' (estimated)' : '') + ' and speed</h3><button type="button" class="tp-switch tp-gswitch" role="switch" id="tp-gshow" aria-checked="' + !gHidden + '"><span>G-Force</span><span class="tp-track"></span></button><div class="tp-chips" id="tp-gtoggles" role="group" aria-label="G-force lines to show">' + G_DEFS.map(function (d) { return '<button type="button" class="chip chip-sm' + (gShow[d[0]] ? ' is-on' : '') + '" data-g="' + d[0] + '" aria-pressed="' + !!gShow[d[0]] + '"><i class="tp-gdot" data-g="' + d[0] + '" aria-hidden="true"></i>' + d[1] + '</button>'; }).join('') + '</div></div>' +
         '<div class="tp-gcharts" id="tp-gforce"></div>' +
         // The slider sits under the chart, lined up with its time axis.
         '<div class="tp-scrub-row"><div class="tp-scrub-track" id="tp-scrub-track"><div class="tp-ruler" id="tp-ruler" aria-hidden="true"></div><input type="range" id="tp-scrub" min="0" max="100" step="0.01" value="0" aria-label="Position in the lap"></div><span class="tp-clock" id="tp-clock">0:00.0</span></div>' +
@@ -5628,19 +5628,26 @@
       function speedAtCursor(svg, gl, topM) {
         var ns = 'http://www.w3.org/2000/svg', tx = document.createElementNS(ns, 'text'), show = gl.show, hide = gl.hide;
         tx.setAttribute('class', 'tp-gspeed'); tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('visibility', 'hidden'); tx.setAttribute('pointer-events', 'none');
-        tx.setAttribute('style', 'font-size:11px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round');
+        tx.setAttribute('style', 'font-size:13px;font-weight:700');
         tx.setAttribute('y', topM - 6);
-        svg.appendChild(tx);
+        // A solid chip behind the speeds (no outline), sized to the words it holds in gl.label.
+        var bx = document.createElementNS(ns, 'rect');
+        bx.setAttribute('class', 'tp-gspeed-box'); bx.setAttribute('rx', 5); bx.setAttribute('height', 16); bx.setAttribute('y', topM - 16); bx.setAttribute('visibility', 'hidden'); bx.setAttribute('pointer-events', 'none');
+        svg.appendChild(bx); svg.appendChild(tx);
         // The speed at the cursor, written above it: shown on hover and as playback moves.
         gl.label = function (x) {
           var a = V.fmtV(at(spA, x)[1]), b = A === B ? '' : V.fmtV(at(spB, x)[1]);
           tx.innerHTML = '<tspan fill="' + c1 + '">' + esc(a) + '</tspan>' + (b ? '<tspan fill="#3d4658">  </tspan><tspan fill="' + c2 + '">' + esc(b) + '</tspan>' : '');
-          var half = (a.length + (b ? b.length + 2 : 0)) * 3.4;
-          tx.setAttribute('x', Math.max(gl.plot.l + half, Math.min(gl.plot.W - gl.plot.r - half, gl.X(x))));
+          var half = (a.length + (b ? b.length + 2 : 0)) * 4;
+          var cx = Math.max(gl.plot.l + half, Math.min(gl.plot.W - gl.plot.r - half, gl.X(x)));
+          tx.setAttribute('x', cx);
+          var w = tx.getComputedTextLength();
+          bx.setAttribute('x', cx - w / 2 - 6); bx.setAttribute('width', Math.ceil(w + 12));
+          bx.setAttribute('visibility', 'visible');
           tx.setAttribute('visibility', 'visible');
         };
         gl.show = function (x, e) { show(x, e); gl.label(x); };
-        gl.hide = function () { hide(); tx.setAttribute('visibility', 'hidden'); };
+        gl.hide = function () { hide(); tx.setAttribute('visibility', 'hidden'); bx.setAttribute('visibility', 'hidden'); };
       }
       function drawG() {
         var box = document.getElementById('tp-gforce'), note = document.getElementById('tp-gnote');
@@ -5762,10 +5769,15 @@
           if (topG) topG(svg);
           // With more than one chart showing, each is named in its top left corner, so it is clear which is which.
           if (defs.length > 1) {
-            var ttl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            ttl.setAttribute('class', 'tp-gtitle'); ttl.setAttribute('x', 48); ttl.setAttribute('y', 13);
+            var ns3 = 'http://www.w3.org/2000/svg', tag = document.createElementNS(ns3, 'g');
+            var tbox = document.createElementNS(ns3, 'rect'), ttl = document.createElementNS(ns3, 'text');
+            tag.setAttribute('class', 'tp-gtag'); tag.setAttribute('data-g', d[0]);
+            // Level with the plot's left edge, in the top margin, so it never covers an axis figure.
+            tbox.setAttribute('class', 'tp-gtag-box'); tbox.setAttribute('x', gl.plot.l + 2); tbox.setAttribute('y', 0); tbox.setAttribute('height', 15); tbox.setAttribute('rx', 5);
+            ttl.setAttribute('class', 'tp-gtitle'); ttl.setAttribute('x', gl.plot.l + 9); ttl.setAttribute('y', 11);
             ttl.textContent = d[1];
-            svg.appendChild(ttl);
+            tag.appendChild(tbox); tag.appendChild(ttl); svg.appendChild(tag);
+            tbox.setAttribute('width', Math.ceil(ttl.getComputedTextLength() + 14));
           }
         });
         // The biggest figures, one line for each chart that has them.
